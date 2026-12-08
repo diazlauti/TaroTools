@@ -170,6 +170,7 @@ const I18n = (() => {
     { id:'g9',  icon:'⬛', cat:'pdf',        type:'pdf-redact',   isNew:true, slug:'redactar-pdf' },
     { id:'g10', icon:'🩹', cat:'pdf',        type:'pdf-repair',   isNew:true, slug:'reparar-pdf' },
     { id:'g11', icon:'✍️', cat:'pdf',        type:'pdf-fill-sign',isNew:true, slug:'rellenar-y-firmar-pdf' },
+    { id:'g12', icon:'📷', cat:'imagen',     type:'img-ocr',      isNew:true, slug:'imagen-a-texto' },
   ];
 
   const STRINGS = {
@@ -213,6 +214,7 @@ const I18n = (() => {
         g5:'Convertir HEIC a JPG/PNG', g6:'Collage de imágenes', g7:'Comparar dos PDFs',
         g8:'Recortar márgenes de PDF', g9:'Redactar PDF', g10:'Reparar PDF dañado',
         g11:'Rellenar y firmar PDF',
+        g12:'Imagen a texto (escanear)',
       },
       toolDescs:{
         b1:'Reducí el tamaño de JPG/PNG con preview y comparación antes/después.',
@@ -274,6 +276,7 @@ const I18n = (() => {
         g9:'Tapá texto o datos sensibles (DNI, direcciones) antes de compartir un PDF — dibujá rectángulos negros sobre cada página. El tapado es permanente, no se puede deshacer ni copiar el texto de abajo. 100% local.',
         g10:'Intentá arreglar un PDF que no abre o da error. Mejor esfuerzo: relee el archivo de forma tolerante y lo re-guarda limpio; si está muy dañado, lo reconstruye como imagen. 100% local.',
         g11:'Agregá texto y tu firma dibujada a mano sobre un PDF — arrastralos a donde quieras. 100% local.',
+        g12:'Sacá una foto o subí una imagen y convertí el texto que tiene en texto editable — ideal para escanear apuntes, carteles o documentos con el celular. Con Tesseract.js, 100% en tu navegador, nada se sube a ningún servidor.',
       },
       langs:['Inglés','Español','Portugués','Francés','Alemán','Italiano','Japonés','Chino (simplificado)','Árabe','Ruso','Coreano','Hindi'],
     },
@@ -1971,6 +1974,43 @@ const ToolUI = (() => {
       `<label for="cl-bg">Color de fondo</label>` +
       `<input type="color" id="cl-bg" value="#000000" oninput="ToolFn.collageDraw()" style="width:100%;height:2.4rem;padding:.2rem">` +
       `<div class="btn-row" style="margin-top:.6rem"><button class="btn" onclick="ToolFn.collageExport()">🧩 Descargar collage</button></div>`,
+
+    /* ── IMG OCR (imagen a texto / escanear) ── */
+    'img-ocr': () =>
+      infoBox('Sacá una foto o subí una imagen y convertí el texto que tiene en texto editable que podés copiar o descargar — ideal para escanear apuntes, carteles o documentos. Con <b>Tesseract.js</b>, 100% en tu navegador: la imagen nunca se sube a ningún servidor.') +
+      `<div class="file-drop" id="io-drop">
+        <input type="file" id="io-file" accept="image/*" onchange="ToolFn.ioLoad('io-file')" aria-label="Elegí una imagen para escanear">
+        <div class="file-drop__icon">🔍</div>
+        <div class="file-drop__title">Arrastrá una foto o imagen acá</div>
+        <div class="file-drop__sub">o hacé click para elegir · JPG, PNG, WEBP</div>
+        <div class="file-drop__name" id="io-file-name"></div>
+      </div>` +
+      `<div class="btn-row" style="margin-top:.5rem">
+        <label class="btn btn--sec" for="io-camera" style="cursor:pointer">📷 Usar la cámara</label>
+        <input type="file" id="io-camera" accept="image/*" capture="environment" onchange="ToolFn.ioLoad('io-camera')" aria-label="Sacar una foto para escanear" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+      </div>` +
+      `<div id="io-preview-wrap" style="display:none;margin-top:.6rem">
+        <img id="io-preview-img" alt="Vista previa de la imagen a escanear" style="max-width:100%;max-height:220px;border-radius:8px;border:1.5px solid var(--border);display:block;margin:0 auto">
+      </div>` +
+      `<div id="io-info" style="display:none;margin-top:.6rem">` +
+      label('Idioma del texto en la imagen') +
+      sel('io-lang',[['spa','Español'],['eng','Inglés'],['por','Portugués'],['fra','Francés'],['deu','Alemán']]) +
+      `<div class="btn-row"><button class="btn" onclick="ToolFn.ioOCR()">🔍 Extraer texto</button></div>` +
+      `</div>` +
+      loader('io-loader','⏳ analizando con OCR...') +
+      `<div id="io-progress-wrap" style="margin:.4rem 0;display:none">
+        <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--fg3);font-family:var(--mono);margin-bottom:.2rem">
+          <span id="io-progress-label">Procesando...</span>
+          <span id="io-progress-pct">0%</span>
+        </div>
+        <div style="background:var(--bg3);border-radius:30px;height:5px;overflow:hidden">
+          <div id="io-progress-bar" style="height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:30px;transition:width .3s;width:0%"></div>
+        </div>
+      </div>` +
+      `<div id="io-progress" role="status" aria-live="polite" style="font-size:.72rem;color:var(--accent);font-family:var(--mono);margin:.3rem 0;min-height:1rem"></div>` +
+      result('io-result') +
+      copyRow('io-result') +
+      `<div id="io-dl" style="margin-top:.4rem"></div>`,
 
     /* ── PDF COMPARE ── */
     'pdf-compare': () =>
@@ -5530,6 +5570,75 @@ const ToolFn = (() => {
     }
   }
 
+  // ── imagen a texto (OCR de fotos/imágenes) ──
+  let _ioFile = null;
+
+  function ioLoad(inputId) {
+    const f = document.getElementById(inputId).files[0]; if (!f) return;
+    _ioFile = f;
+    const nameEl = document.getElementById('io-file-name');
+    if (nameEl) nameEl.textContent = inputId === 'io-camera' ? '📷 ' + f.name : f.name;
+    document.getElementById('io-preview-img').src = URL.createObjectURL(f);
+    document.getElementById('io-preview-wrap').style.display = 'block';
+    document.getElementById('io-info').style.display = 'block';
+    document.getElementById('io-result').style.display = 'none';
+    document.getElementById('io-result-copy').style.display = 'none';
+    document.getElementById('io-dl').innerHTML = '';
+  }
+
+  async function ioOCR() {
+    if (!_ioFile) return;
+    toggleLoader('io-loader', true);
+    document.getElementById('io-result').style.display = 'none';
+    document.getElementById('io-result-copy').style.display = 'none';
+    document.getElementById('io-dl').innerHTML = '';
+    const progress = document.getElementById('io-progress');
+    const progressWrap = document.getElementById('io-progress-wrap');
+    const progressBar  = document.getElementById('io-progress-bar');
+    const progressPct  = document.getElementById('io-progress-pct');
+    const progressLbl  = document.getElementById('io-progress-label');
+    progressWrap.style.display = 'block';
+    progress.textContent = 'Cargando Tesseract...';
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js');
+      const lang = document.getElementById('io-lang').value;
+      const imageUrl = URL.createObjectURL(_ioFile);
+      const result = await Tesseract.recognize(imageUrl, lang, {
+        ...(IS_EXTENSION ? {
+          workerPath: 'libs/worker.min.js',
+          corePath: 'libs/tesseract-core',
+          langPath: 'libs/tesseract-lang',
+        } : {}),
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            const pct = Math.round(m.progress * 100);
+            progressBar.style.width = pct + '%';
+            progressPct.textContent = pct + '%';
+            progressLbl.textContent = `Reconociendo texto — ${pct}%`;
+          }
+        }
+      });
+      const text = result.data.text.trim();
+      toggleLoader('io-loader', false);
+      progressWrap.style.display = 'none';
+      progress.textContent = '';
+      if (!text) throw new Error('No se encontró texto en la imagen');
+      document.getElementById('io-result').textContent = text;
+      document.getElementById('io-result').style.display = 'block';
+      showCopyBtn('io-result', `() => document.getElementById('io-result').textContent`);
+      const blob = new Blob([text], { type: 'text/plain' });
+      document.getElementById('io-dl').innerHTML = `<a href="${URL.createObjectURL(blob)}" download="texto-escaneado.txt" class="dl-link">⬇️ Descargar .TXT</a>`;
+      Audio.success();
+    } catch(e) {
+      toggleLoader('io-loader', false);
+      progressWrap.style.display = 'none';
+      progress.textContent = '';
+      document.getElementById('io-result').textContent = '❌ ' + e.message;
+      document.getElementById('io-result').style.display = 'block';
+      Audio.error();
+    }
+  }
+
   // ── password generator ──
   function pwdGenerate() {
     const len   = parseInt(document.getElementById('pwd-len').value);
@@ -7678,6 +7787,7 @@ const ToolFn = (() => {
     heicPreview, heicConvert,
     collageLoad, collageSetGrid, collageSetStyle, collageDraw, collageExport,
     collageAddSticker, collageStickerResize, collageRemoveSticker,
+    ioLoad, ioOCR,
     pcmpLoad, pcmpSetMode, pcmpRun,
     pcropLoad, pcropShowPage, pcropReset, pcropClear, pcropSetScope, pcropQuickMargin, pcropExport,
     predLoad, predShowPage, predReset, predClearPage, predExport,
