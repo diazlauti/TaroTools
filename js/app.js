@@ -3126,8 +3126,8 @@ const ToolFn = (() => {
     Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);
 
     const ERRORS = {
-      'error.api.auth.jwt.missing':    'Esta instancia requiere autenticación. Intentá en cobalt.tools directamente.',
-      'error.api.auth.key.missing':    'Esta instancia requiere una API key.',
+      'error.api.auth.jwt.missing':    'Las instancias de descarga disponibles ahora piden autenticación. Probá de nuevo en un rato, o directamente en cobalt.tools.',
+      'error.api.auth.key.missing':    'Las instancias de descarga disponibles ahora piden una API key. Probá de nuevo en un rato, o directamente en cobalt.tools.',
       'error.api.rate_exceeded':       'Demasiadas solicitudes. Esperá un momento e intentá de nuevo.',
       'error.api.content.too_long':    'El video es demasiado largo para procesar.',
       'error.api.fetch.short_link':    'No se pudo expandir el enlace corto.',

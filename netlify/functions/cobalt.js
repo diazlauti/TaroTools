@@ -3,14 +3,20 @@
 // La request sale del servidor Netlify, no del browser,
 // así evita el bloqueo de autenticación.
 //
-// La instancia pública oficial (api.cobalt.tools) a veces bloquea IPs de
-// proveedores cloud (como las de Netlify Functions) por su protección
-// anti-abuso de Cloudflare. Si eso pasa, no hace falta tocar código: se
-// puede apuntar a otra instancia pública (elegí una activa en
-// https://cobalt.tools → ⚙️ Configuración → Instancia de procesamiento,
-// o self-hosteá la tuya) configurando la variable de entorno
-// COBALT_INSTANCE en Netlify. Si esa instancia requiere API key, se puede
-// pasar con COBALT_API_KEY.
+// La instancia pública oficial (api.cobalt.tools) desde fines de 2025 exige
+// un token de sesión (JWT) que sale de resolver un challenge de Cloudflare
+// Turnstile — algo que solo se puede hacer desde un navegador real, no desde
+// una función serverless. Por eso devuelve "error.api.auth.jwt.missing" acá.
+// No hay forma de "arreglar" eso sin un navegador en el medio.
+//
+// Mitigación sin costo: si la instancia configurada (o la oficial) devuelve
+// ese error de auth, o no responde, se reintenta automáticamente con una
+// lista de instancias públicas comunitarias (ver https://instances.cobalt.best)
+// que no todas exigen Turnstile. Como son instancias de terceros, pueden
+// estar caídas o pedir su propia API key en cualquier momento — no hay SLA.
+// Si se quiere fijar una instancia propia (self-hosteada o con API key),
+// seguís pudiendo hacerlo con las variables de entorno COBALT_INSTANCE /
+// COBALT_API_KEY en Netlify: esa va primero en la lista, antes que el resto.
 //
 // La URL de esta función también está en el JS público: sin límite propio,
 // cualquiera puede pegarle directo (sin pasar por el sitio) y usarla como
@@ -22,6 +28,57 @@ const { connectLambda, getStore } = require('@netlify/blobs');
 
 const DEFAULT_INSTANCE = 'https://api.cobalt.tools';
 const RATE_LIMIT_MS = 10 * 1000; // 1 descarga por IP cada 10s
+
+// Instancias comunitarias públicas conocidas (vía instances.cobalt.best),
+// usadas como fallback solo si la configurada falla por auth o no responde.
+// Sin API key propia: pueden rechazar igual, en ese caso se sigue a la
+// próxima. Se intenta con un timeout corto por instancia para no colgar
+// la función entera si una no contesta.
+// Netlify corta las functions sync a los 10s en el plan free, así que la
+// lista se mantiene corta y el timeout por intento bajo: en el peor caso
+// (todas cuelgan) 3 intentos * 3s quedan debajo del límite.
+const FALLBACK_INSTANCES = [
+  'https://cobalt-api.kwiatekmiki.com',
+  'https://api.co.rooot.gay',
+];
+const PER_ATTEMPT_TIMEOUT_MS = 3000;
+
+// Códigos de error que indican "esta instancia no sirve, probá la próxima"
+// (auth/key faltante o requerida) — no tiene sentido reintentar con el
+// mismo body si es por esto.
+const AUTH_ERROR_CODES = new Set([
+  'error.api.auth.jwt.missing',
+  'error.api.auth.jwt.invalid',
+  'error.api.auth.key.missing',
+  'error.api.auth.key.invalid',
+  'error.api.auth.turnstile.missing',
+  'error.api.auth.turnstile.invalid',
+]);
+
+async function tryInstance(instance, apiKey, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PER_ATTEMPT_TIMEOUT_MS);
+  try {
+    const response = await fetch(instance, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'User-Agent': 'tarostools/1.0 (+https://tarostools.netlify.app)',
+        ...(apiKey ? { 'Authorization': `Api-Key ${apiKey}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const data = await response.json();
+    const retryable = data.status === 'error' && AUTH_ERROR_CODES.has(data?.error?.code);
+    return { ok: !retryable, statusCode: response.status, data };
+  } catch (error) {
+    return { ok: false, statusCode: 502, data: { status: 'error', error: { code: 'error.proxy.fetch_failed' } } };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function clientIp(event) {
   const h = event.headers || {};
@@ -66,32 +123,21 @@ exports.handler = async (event) => {
     return { statusCode: 429, headers: cors, body: JSON.stringify({ status: 'error', error: { code: 'error.api.rate_exceeded' } }) };
   }
 
-  const instance = (process.env.COBALT_INSTANCE || DEFAULT_INSTANCE).replace(/\/$/, '');
+  const configuredInstance = (process.env.COBALT_INSTANCE || DEFAULT_INSTANCE).replace(/\/$/, '');
   const apiKey = process.env.COBALT_API_KEY;
 
-  try {
-    const response = await fetch(instance, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'User-Agent': 'tarostools/1.0 (+https://tarostools.netlify.app)',
-        ...(apiKey ? { 'Authorization': `Api-Key ${apiKey}` } : {}),
-      },
-      body: JSON.stringify(body),
-    });
-
-    const data = await response.json();
-    return { statusCode: response.status, headers: cors, body: JSON.stringify(data) };
-
-  } catch (error) {
-    return {
-      statusCode: 502,
-      headers: cors,
-      body: JSON.stringify({
-        status: 'error',
-        error: { code: 'error.proxy.fetch_failed' },
-      }),
-    };
+  // La configurada (o la oficial) va primero, con su API key si hay una.
+  // Las de fallback no tienen key propia configurada acá.
+  const attempts = [{ instance: configuredInstance, apiKey }];
+  for (const instance of FALLBACK_INSTANCES) {
+    if (instance !== configuredInstance) attempts.push({ instance, apiKey: undefined });
   }
+
+  let last = null;
+  for (const { instance, apiKey: key } of attempts) {
+    last = await tryInstance(instance, key, body);
+    if (last.ok) break;
+  }
+
+  return { statusCode: last.statusCode, headers: cors, body: JSON.stringify(last.data) };
 };
