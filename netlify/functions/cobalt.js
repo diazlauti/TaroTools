@@ -31,15 +31,20 @@ const RATE_LIMIT_MS = 10 * 1000; // 1 descarga por IP cada 10s
 
 // Instancias comunitarias públicas conocidas (vía instances.cobalt.best),
 // usadas como fallback solo si la configurada falla por auth o no responde.
+// Comprobado a mano (2026-12-08): la mayoría de las instancias modernas
+// (v10+) también exigen el mismo JWT/Turnstile que la oficial — no es algo
+// exclusivo de cobalt.tools, es el comportamiento default del software
+// desde esa versión. Las únicas que respondieron sin pedir auth fueron
+// builds viejos (v7.x) que usan el endpoint legado /api/json en vez de la
+// raíz. Por eso cada entrada acá lleva su URL completa.
 // Sin API key propia: pueden rechazar igual, en ese caso se sigue a la
 // próxima. Se intenta con un timeout corto por instancia para no colgar
 // la función entera si una no contesta.
 // Netlify corta las functions sync a los 10s en el plan free, así que la
 // lista se mantiene corta y el timeout por intento bajo: en el peor caso
-// (todas cuelgan) 3 intentos * 3s quedan debajo del límite.
+// (todas cuelgan) 2 intentos * 3s quedan debajo del límite.
 const FALLBACK_INSTANCES = [
-  'https://cobalt-api.kwiatekmiki.com',
-  'https://api.co.rooot.gay',
+  'https://downloadapi.stuff.solutions/api/json',
 ];
 const PER_ATTEMPT_TIMEOUT_MS = 3000;
 
@@ -54,6 +59,20 @@ const AUTH_ERROR_CODES = new Set([
   'error.api.auth.turnstile.missing',
   'error.api.auth.turnstile.invalid',
 ]);
+
+// Instancias viejas (API legada, pre-v10) devuelven otra forma de
+// respuesta: "stream" en vez de "tunnel", y errores como {status:"error",
+// text:"..."} sin el objeto error.code. El frontend solo entiende el
+// formato nuevo, así que se normaliza acá antes de devolver.
+function normalizeResponse(data) {
+  if (data.status === 'stream') {
+    return { status: 'tunnel', url: data.url, filename: data.filename };
+  }
+  if (data.status === 'error' && !data.error) {
+    return { status: 'error', error: { code: 'error.api.fetch.fail' }, text: data.text };
+  }
+  return data;
+}
 
 async function tryInstance(instance, apiKey, body) {
   const controller = new AbortController();
@@ -70,7 +89,7 @@ async function tryInstance(instance, apiKey, body) {
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    const data = await response.json();
+    const data = normalizeResponse(await response.json());
     const retryable = data.status === 'error' && AUTH_ERROR_CODES.has(data?.error?.code);
     return { ok: !retryable, statusCode: response.status, data };
   } catch (error) {
