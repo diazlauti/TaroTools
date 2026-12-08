@@ -121,7 +121,7 @@ const I18n = (() => {
     // { id:'b8',  icon:'✏️', cat:'texto',      type:'ai-correct'    },
     // { id:'b9',  icon:'🌐', cat:'texto',      type:'ai-translate'  },
     // { id:'b10', icon:'📝', cat:'texto',      type:'ai-expand'     },
-    { id:'b11', icon:'⬇️', cat:'media',      type:'cobalt-dl',    soon:true },
+    { id:'b11', icon:'⬇️', cat:'media',      type:'cobalt-dl' },
     { id:'b12', icon:'◼️', cat:'util',       type:'qr-gen',       slug:'generador-qr' },
     { id:'b13', icon:'🎨', cat:'util',       type:'color-conv', slug:'conversor-colores' },
     { id:'b14', icon:'🔡', cat:'texto',      type:'case-conv', slug:'mayusculas-y-minusculas' },
@@ -1551,7 +1551,7 @@ const ToolUI = (() => {
         </div>`
       ).join('');
 
-      return infoBox(`Motor: <a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt.tools</a> — procesamiento 100% del lado del servidor, sin guardar tus archivos.`) +
+      return infoBox(`Motor: <a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt.tools</a> — procesamiento 100% del lado del servidor, sin guardar tus archivos.<br>⚠️ YouTube está bloqueando las descargas sin cuenta logueada en todos los servicios similares — por ahora no funciona acá. El resto de las plataformas sí.`) +
       `<div style="display:flex;gap:.9rem;flex-wrap:wrap;margin-bottom:1rem;padding:.7rem;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">${platformsHtml}</div>` +
 
       label('URL del video, audio o post') +
