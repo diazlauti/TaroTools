@@ -8757,7 +8757,7 @@ const Easter = (() => {
     const ctx = canvas.getContext('2d');
     const cols = Math.floor(canvas.width / 14);
     const drops = new Array(cols).fill(0);
-    const chars = 'アイウエオカキクケコ0123456789TAROTOOLS';
+    const chars = 'アイウエオカキクケコ0123456789TAROSTOOLS';
     const start = performance.now(), DURATION = 3000;
     function draw() {
       ctx.fillStyle = 'rgba(12,13,20,.08)';
