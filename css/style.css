@@ -316,7 +316,7 @@ header {
 #tools-container > div + div .section-title { background:var(--bg3); color:var(--fg2); }
 
 .grid {
-  display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
   border:1.5px solid var(--border); background:var(--card);
   margin-bottom:.85rem; overflow:hidden;
 }
