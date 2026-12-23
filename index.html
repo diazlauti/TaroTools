@@ -6,13 +6,19 @@
 <meta name="description" content="Taro's Tools — herramientas útiles online: compresor de imágenes, unir y firmar PDF, escanear texto, generador QR y más. Sin virus, sin drama.">
 <link rel="canonical" id="canonical-link" href="https://tarotools.is-a.dev/">
 <meta name="theme-color" content="#9184d9">
-<link rel="icon" type="image/x-icon" href="favicon.ico">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="favicon-192.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 <meta property="og:title" content="Taro's Tools">
 <meta property="og:description" content="Herramientas útiles online, sin virus, sin drama.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://tarotools.is-a.dev/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de Taro's Tools: una t con una plantita, junto al nombre del sitio">
+<meta name="twitter:card" content="summary_large_image">
 <title>Taro's Tools</title>
 <link rel="stylesheet" href="css/style.css">
 <script>
@@ -32,8 +38,7 @@
 
 <!-- ── HEADER ── -->
 <header role="banner">
-  <div class="header-deco" aria-hidden="true">T_T</div>
-  <div class="logo" aria-label="Taro's Tools"><span>Taro</span><em>'s</em> Tools</div>
+  <div class="logo"><svg class="logo-mark" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path class="logo-mark__bg" d="M2 0h20v1h1v1h1v20h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path class="logo-mark__t" d="M8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1z"/><path class="logo-mark__hojas" d="M12 4h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1z"/></svg><span class="logo-text"><span>Taro</span><em>'s</em> Tools</span></div>
   <p class="tagline" id="tagline"></p>
   <div class="header-controls" role="toolbar" aria-label="Controles">
     <button class="ctrl-btn ctrl-btn--donate" onclick="UI.openModal('don-modal')" aria-label="Donar">
@@ -143,6 +148,10 @@
         </div>
       </div>
     </section>
+    <button type="button" class="tarito" aria-label="Tarito, la mascota de Taro's Tools">
+      <span class="tarito__cara" aria-hidden="true">T_T</span>
+      <img class="tarito__img" src="/brand/tarito.webp" alt="" width="55" height="72" loading="lazy" decoding="async">
+    </button>
   </aside>
 </div>
 
