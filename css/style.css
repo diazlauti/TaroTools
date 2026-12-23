@@ -592,6 +592,55 @@ header {
 .tt-skel-line--lg { width:92%; }
 @media (prefers-reduced-motion: reduce) { .tt-skel-line, .loader__txt { animation:none; } }
 
+/* utilidades compartidas */
+.sr-only {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.btn--touch { min-height:var(--touch); display:inline-flex; align-items:center; justify-content:center; }
+label.btn { cursor:var(--cursor); }
+.btn:disabled { opacity:.55; cursor:not-allowed; filter:none; transform:none; }
+/* Reintentar va en su propia línea, debajo del mensaje, no pegado al texto */
+.btn--retry { display:flex; width:fit-content; margin-top:var(--space-2); }
+/* foco visible en el botón-label de la cámara (el input real está oculto) */
+label.btn:has(+ .sr-only:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* imagen a texto (OCR) */
+.ocr-gap { margin-top:var(--space-2); }
+.ocr-note { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg3); margin:0 0 var(--space-1); }
+.ocr-thumbs { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-2); }
+.ocr-preview {
+  display:block; margin:0 auto; max-width:100%; max-height:220px;
+  border:1.5px solid var(--border); border-radius:var(--radius-md);
+}
+.ocr-wait { display:none; margin-top:var(--space-3); outline:none; }
+.ocr-wait.show { display:block; }
+.ocr-progress__head {
+  display:flex; justify-content:space-between; gap:var(--space-2);
+  font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg3); margin-bottom:var(--space-1);
+}
+.ocr-progress__track {
+  height:var(--space-2); background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius-sm); overflow:hidden;
+}
+.ocr-progress__bar {
+  height:100%; width:0%; background:var(--accent);
+  border-radius:var(--radius-sm); transition:width .3s;
+}
+/* el skeleton imita la caja de resultado (mismo borde, padding y alto mínimo);
+   white-space normal porque .result-area usa pre-wrap y el markup dejaría líneas vacías */
+.ocr-skel { min-height:5.5rem; white-space:normal; }
+.ocr-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:var(--space-2); }
+.ocr-actions .btn, .ocr-actions .dl-link { margin-top:0; min-height:var(--touch); display:inline-flex; align-items:center; }
+.ocr-skel__btn {
+  display:inline-block; width:5.5rem; height:var(--touch); background:var(--bg3);
+  background-image:linear-gradient(90deg, var(--bg3) 0%, var(--border2) 50%, var(--bg3) 100%);
+  background-size:200% 100%; animation:gb-shimmer 1.3s ease-in-out infinite;
+  border-radius:var(--radius-sm);
+}
+.ocr-skel__btn--wide { width:9rem; }
+@media (prefers-reduced-motion: reduce) { .ocr-skel__btn { animation:none; } }
+
 .dl-link {
   display:inline-block; margin-top:.55rem; padding:.45rem .9rem;
   background:var(--accent2); color:var(--on-accent); border-radius:0;

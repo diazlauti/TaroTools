@@ -795,7 +795,8 @@ const ToolUI = (() => {
     </div>`;
   }
   const infoBox = html => `<div class="info-box">${html}</div>`;
-  const label   = txt  => `<label>${txt}</label>`;
+  // forId vincula el label a su campo (lectores de pantalla + click en el texto enfoca el campo)
+  const label   = (txt, forId = '') => forId ? `<label for="${forId}">${txt}</label>` : `<label>${txt}</label>`;
   const sel     = (id, opts, attrs='') => `<select id="${id}" ${attrs}>${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`;
   const ta      = (id, ph, h='') => `<textarea id="${id}" placeholder="${ph}" ${h}></textarea>`;
   const loader  = (id, txt) => `<div class="loader" id="${id}" role="status" aria-live="polite">
@@ -1998,41 +1999,54 @@ const ToolUI = (() => {
         <div class="file-drop__sub">o hacé click para elegir · JPG, PNG, WEBP, PDF</div>
         <div class="file-drop__name" id="io-file-name"></div>
       </div>` +
-      `<div class="btn-row" style="margin-top:.5rem">
-        <label class="btn btn--sec" for="io-camera" style="cursor:pointer">📷 Usar la cámara</label>
-        <input type="file" id="io-camera" accept="image/*" capture="environment" onchange="ToolFn.ioLoad('io-camera')" aria-label="Sacar una foto para escanear" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+      `<div class="btn-row ocr-gap">
+        <label class="btn btn--sec btn--touch" for="io-camera">📷 Usar la cámara</label>
+        <input type="file" id="io-camera" class="sr-only" accept="image/*" capture="environment" onchange="ToolFn.ioLoad('io-camera')" aria-label="Sacar una foto para escanear">
       </div>` +
-      `<div id="io-preview-wrap" style="display:none;margin-top:.6rem">
-        <img id="io-preview-img" alt="Vista previa de la imagen a escanear" style="max-width:100%;max-height:220px;border-radius:8px;border:1.5px solid var(--border);display:block;margin:0 auto">
+      `<div id="io-preview-wrap" class="ocr-gap" style="display:none">
+        <img id="io-preview-img" class="ocr-preview" alt="Vista previa de la imagen a escanear">
       </div>` +
-      `<div id="io-info" style="display:none;margin-top:.6rem">` +
-      `<label for="io-lang">Idioma del texto</label>` +
+      `<div id="io-info" class="ocr-gap" style="display:none">` +
+      label('Idioma del texto', 'io-lang') +
       sel('io-lang',[['spa','Español'],['eng','Inglés'],['por','Portugués'],['fra','Francés'],['deu','Alemán']]) +
-      `<div id="io-pdf-opts" style="display:none;margin-top:.5rem">
-          <p id="io-pdf-pages" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin:0 0 .3rem"></p>
+      `<div id="io-pdf-opts" class="ocr-gap" style="display:none">
+          <p id="io-pdf-pages" class="ocr-note"></p>
           <div class="seg-tabs" role="group" aria-label="Páginas a escanear">
             <button type="button" class="seg-tab active" id="io-scope-all" aria-pressed="true" onclick="ToolFn.ioSetScope('all')">Todas las páginas</button>
             <button type="button" class="seg-tab" id="io-scope-sel" aria-pressed="false" onclick="ToolFn.ioSetScope('sel')">Elegir páginas</button>
           </div>
-          <p id="io-sel-hint" style="display:none;font-size:.7rem;color:var(--fg3);font-family:var(--mono);margin-top:.3rem">✦ Tocá las miniaturas de las páginas que querés escanear</p>
-          <div id="io-thumbs" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem"></div>
+          <p id="io-sel-hint" class="ocr-note ocr-gap" style="display:none">✦ Tocá las miniaturas de las páginas que querés escanear</p>
+          <div id="io-thumbs" class="ocr-thumbs"></div>
         </div>` +
-      `<div class="btn-row"><button class="btn" onclick="ToolFn.ioOCR()">🔍 Extraer texto</button></div>` +
+      `<div class="btn-row"><button type="button" class="btn btn--touch" id="io-run" onclick="ToolFn.ioOCR()">🔍 Extraer texto</button></div>` +
       `</div>` +
-      loader('io-loader','⏳ analizando con OCR...') +
-      `<div id="io-progress-wrap" style="margin:.4rem 0;display:none">
-        <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--fg3);font-family:var(--mono);margin-bottom:.2rem">
-          <span id="io-progress-label">Procesando...</span>
-          <span id="io-progress-pct">0%</span>
+      /* mientras procesa: barra de progreso real + skeleton con la forma del resultado
+         (caja de texto + fila de botones Copiar / Descargar), así no salta el layout */
+      `<div class="ocr-wait" id="io-wait" tabindex="-1">
+        <div class="ocr-progress">
+          <div class="ocr-progress__head">
+            <span id="io-progress-label" role="status" aria-live="polite">Cargando el lector de texto…</span>
+            <span id="io-progress-pct" aria-hidden="true"></span>
+          </div>
+          <div class="ocr-progress__track" id="io-progress-track" role="progressbar" aria-label="Progreso del escaneo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="ocr-progress__bar" id="io-progress-bar"></div>
+          </div>
         </div>
-        <div style="background:var(--bg3);border-radius:30px;height:5px;overflow:hidden">
-          <div id="io-progress-bar" style="height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:30px;transition:width .3s;width:0%"></div>
+        <div class="result-area ocr-skel" aria-hidden="true">
+          <div class="tt-skel">
+            <div class="tt-skel-line tt-skel-line--lg"></div>
+            <div class="tt-skel-line" style="width:84%"></div>
+            <div class="tt-skel-line" style="width:90%"></div>
+            <div class="tt-skel-line tt-skel-line--sm"></div>
+          </div>
+        </div>
+        <div class="ocr-actions" aria-hidden="true">
+          <span class="ocr-skel__btn"></span>
+          <span class="ocr-skel__btn ocr-skel__btn--wide"></span>
         </div>
       </div>` +
-      `<div id="io-progress" role="status" aria-live="polite" style="font-size:.72rem;color:var(--accent);font-family:var(--mono);margin:.3rem 0;min-height:1rem"></div>` +
       result('io-result') +
-      copyRow('io-result') +
-      `<div id="io-dl" style="margin-top:.4rem"></div>`,
+      `<div class="ocr-actions"><div id="io-result-copy" style="display:none"></div><div id="io-dl"></div></div>`,
 
     /* ── PDF COMPARE ── */
     'pdf-compare': () =>
@@ -3513,7 +3527,7 @@ const ToolFn = (() => {
   const AI_MAX_CHARS = 6000;
 
   const _retryBtn = retryCall => retryCall
-    ? ` <button type="button" class="btn btn--sec" style="margin-top:.4rem" onclick="${retryCall}">↻ Reintentar</button>`
+    ? ` <button type="button" class="btn btn--sec btn--touch btn--retry" onclick="${retryCall}">↻ Reintentar</button>`
     : '';
 
   async function _runAiTool({ inputId, loaderId, resultId, retryCall, buildPrompt }) {
@@ -5664,6 +5678,7 @@ const ToolFn = (() => {
     const nameEl = document.getElementById('io-file-name');
     if (nameEl) nameEl.textContent = inputId === 'io-camera' ? '📷 ' + f.name : f.name;
     const isPdf = _ioIsPdf(f);
+    let pdfError = '';
     const pdfOpts = document.getElementById('io-pdf-opts');
     if (pdfOpts) pdfOpts.style.display = isPdf ? 'block' : 'none';
     if (isPdf) {
@@ -5698,8 +5713,9 @@ const ToolFn = (() => {
           thumbsEl.appendChild(btn);
         }
       } catch (e) {
-        document.getElementById('io-pdf-pages').textContent = '❌ No se pudo leer el PDF: ' + (e.message || 'archivo dañado o protegido');
+        document.getElementById('io-pdf-pages').textContent = '❌ No se pudo leer el PDF';
         _ioPdf = null;
+        pdfError = e?.message || 'archivo dañado o protegido';
       }
     } else {
       document.getElementById('io-preview-img').src = URL.createObjectURL(f);
@@ -5709,6 +5725,12 @@ const ToolFn = (() => {
     document.getElementById('io-result').style.display = 'none';
     document.getElementById('io-result-copy').style.display = 'none';
     document.getElementById('io-dl').innerHTML = '';
+    if (pdfError) _ioPdfError(inputId, pdfError);
+  }
+
+  // error al abrir el PDF: mensaje en el área de resultado (aria-live) + reintentar la lectura
+  function _ioPdfError(inputId, msg) {
+    showResult('io-result', `⚠️ No pude leer el PDF: ${escHtml(msg)}. Puede estar dañado o protegido con contraseña.` + _retryBtn(`ToolFn.ioLoad('${inputId}')`), true);
   }
 
   function ioSetScope(scope) {
@@ -5738,18 +5760,30 @@ const ToolFn = (() => {
 
   async function ioOCR() {
     if (!_ioFile) return;
-    if (_ioIsPdf(_ioFile) && !_ioPdf) return; // el PDF no se pudo leer (el aviso ya está en pantalla)
-    toggleLoader('io-loader', true);
-    document.getElementById('io-result').style.display = 'none';
+    if (_ioIsPdf(_ioFile) && !_ioPdf) { _ioPdfError('io-file', 'no se terminó de abrir'); return; }
+    const resEl  = document.getElementById('io-result');
+    const runBtn = document.getElementById('io-run');
+    const wait   = document.getElementById('io-wait');
+    const track  = document.getElementById('io-progress-track');
+    const bar    = document.getElementById('io-progress-bar');
+    const pct    = document.getElementById('io-progress-pct');
+    const lbl    = document.getElementById('io-progress-label');
+    // si el foco estaba en el botón Reintentar (que va a desaparecer), lo pasamos al área de espera
+    const focusWasInResult = resEl.contains(document.activeElement);
+    resEl.style.display = 'none';
     document.getElementById('io-result-copy').style.display = 'none';
     document.getElementById('io-dl').innerHTML = '';
-    const progress = document.getElementById('io-progress');
-    const progressWrap = document.getElementById('io-progress-wrap');
-    const progressBar  = document.getElementById('io-progress-bar');
-    const progressPct  = document.getElementById('io-progress-pct');
-    const progressLbl  = document.getElementById('io-progress-label');
-    progressWrap.style.display = 'block';
-    progress.textContent = 'Cargando Tesseract...';
+    const setPct = n => {
+      bar.style.width = n + '%';
+      pct.textContent = n ? n + '%' : '';
+      track.setAttribute('aria-valuenow', String(n));
+    };
+    setPct(0);
+    lbl.textContent = 'Cargando el lector de texto…';
+    if (runBtn) runBtn.disabled = true;
+    toggleLoader('io-wait', true);
+    if (focusWasInResult) wait.focus();
+    const done = () => { toggleLoader('io-wait', false); if (runBtn) runBtn.disabled = false; };
     try {
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js');
       const lang = document.getElementById('io-lang').value;
@@ -5763,10 +5797,10 @@ const ToolFn = (() => {
       let text = '';
       for (let idx = 0; idx < total; idx++) {
         const pageNum = pages[idx];
-        const pageLabel = isPdf ? `Página ${pageNum}/${_ioPagesTotal}` : 'Reconociendo texto';
+        // el texto anunciado (aria-live) cambia una vez por página; el % va en la barra (aria-valuenow)
+        lbl.textContent = isPdf ? `Leyendo la página ${pageNum} de ${_ioPagesTotal}…` : 'Reconociendo el texto…';
         let imageUrl;
         if (isPdf) {
-          progressLbl.textContent = `${pageLabel} — preparando...`;
           const page = await _ioPdf.getPage(pageNum);
           const vp = page.getViewport({ scale: 2 }); // más resolución = mejor lectura
           const canvas = document.createElement('canvas');
@@ -5783,34 +5817,30 @@ const ToolFn = (() => {
             langPath: 'libs/tesseract-lang',
           } : {}),
           logger: m => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round(((idx + m.progress) / total) * 100);
-              progressBar.style.width = pct + '%';
-              progressPct.textContent = pct + '%';
-              progressLbl.textContent = `${pageLabel} — ${Math.round(m.progress * 100)}%`;
-            }
+            if (m.status === 'recognizing text') setPct(Math.round(((idx + m.progress) / total) * 100));
           }
         });
         const pageText = result.data.text.trim();
         if (pageText) text += (isPdf && total > 1 ? `[Página ${pageNum}]\n` : '') + pageText + '\n\n';
       }
       text = text.trim();
-      toggleLoader('io-loader', false);
-      progressWrap.style.display = 'none';
-      progress.textContent = '';
-      if (!text) throw new Error(isPdf ? 'No se encontró texto en el PDF' : 'No se encontró texto en la imagen');
-      document.getElementById('io-result').textContent = text;
-      document.getElementById('io-result').style.display = 'block';
+      done();
+      if (!text) {
+        // estado vacío: no es un error de la página, pero se puede probar de nuevo con otro idioma o archivo
+        showResult('io-result', (isPdf ? 'No encontré texto en esas páginas.' : 'No encontré texto en esta imagen.') + ' Probá con un archivo más nítido y derecho, o elegí otro idioma y reintentá.' + _retryBtn('ToolFn.ioOCR()'), false);
+        Audio.error();
+        return;
+      }
+      resEl.textContent = text;
+      resEl.className = 'result-area';
+      resEl.style.display = 'block';
       showCopyBtn('io-result', `() => document.getElementById('io-result').textContent`);
       const blob = new Blob([text], { type: 'text/plain' });
       document.getElementById('io-dl').innerHTML = `<a href="${URL.createObjectURL(blob)}" download="texto-escaneado.txt" class="dl-link">⬇️ Descargar .TXT</a>`;
       Audio.success();
     } catch(e) {
-      toggleLoader('io-loader', false);
-      progressWrap.style.display = 'none';
-      progress.textContent = '';
-      document.getElementById('io-result').textContent = '❌ ' + e.message;
-      document.getElementById('io-result').style.display = 'block';
+      done();
+      showResult('io-result', `⚠️ No se pudo escanear el archivo: ${escHtml(e?.message || 'error desconocido')}. La primera vez se descarga el lector de texto, así que revisá tu conexión.` + _retryBtn('ToolFn.ioOCR()'), true);
       Audio.error();
     }
   }
