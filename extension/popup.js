@@ -15,7 +15,7 @@ const QUICK_TOOLS = [
   { id: 'b1',  icon: '🖼️', name: 'Comprimir imagen' },
   { id: 'g1',  icon: '🔲', name: 'Recortar imagen' },
   { id: 'b2',  icon: '🔄', name: 'Convertir imagen' },
-  { id: 'b24', icon: '✂️',  name: 'Quitar fondo' },
+  { id: 'b24', icon: '✂️',  name: 'Quitar fondo liso' },
   { id: 'c1',  icon: '🔗', name: 'Combinar PDFs' },
   { id: 'b6',  icon: '📄', name: 'PDF a texto' },
   { id: 'b12', icon: '◼️', name: 'Generador QR' },
