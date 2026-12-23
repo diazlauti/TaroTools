@@ -797,7 +797,7 @@ const Tools = (() => {
       if (typeof Tarito !== 'undefined') Tarito.mood('sorprendido');
       return;
     }
-    if (typeof Tarito !== 'undefined' && q) Tarito.mood('lentes');
+    if (typeof Tarito !== 'undefined') Tarito.idle();
     container.appendChild(fragment);
   }
 
@@ -9803,6 +9803,12 @@ var Tarito = (() => { // var (no const): renderGrid lo consulta antes de llegar 
     if (img && img.getAttribute('src') !== src(face)) img.src = src(face);
   }
   function reset() { mood(base, true); }
+  // vuelve a la cara de reposo: mirando al buscador si está ahí, si no la de siempre
+  function idle() {
+    const q = document.getElementById('search');
+    if (q && document.activeElement === q && !q.value) mood('mira-izq');
+    else reset();
+  }
 
   function init() {
     reset();
@@ -9825,7 +9831,7 @@ var Tarito = (() => { // var (no const): renderGrid lo consulta antes de llegar 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  return { FACES, mood, modalMood, reset };
+  return { FACES, mood, modalMood, reset, idle };
 })();
 
 /* menú "⋯" del encabezado: ideas y donar (en celu), ir a una herramienta, modo foco */

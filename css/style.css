@@ -311,6 +311,8 @@ body.light .show-all { color:var(--accent); }
   gap:var(--space-2); padding:var(--space-5) var(--space-3); border:1.5px dashed var(--border);
 }
 .empty-state__tarito { image-rendering:pixelated; }
+/* en compu el que reacciona es el Tarito del rincón (uno solo por pantalla) */
+@media (min-width:901px) { .empty-state__tarito { display:none; } }
 .empty-state__title { font-family:var(--mono); font-size:var(--fs-md); color:var(--fg); word-break:break-word; }
 .empty-state__sub { font-size:var(--fs-sm); color:var(--fg2); }
 .empty-state .btn { margin-top:var(--space-2); }
