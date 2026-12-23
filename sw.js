@@ -3,7 +3,7 @@
 // conexión después de la primera visita. Las funciones serverless
 // (IA, descargador, visitas, libro de firmas) necesitan red sí o sí,
 // así que nunca se interceptan acá.
-const CACHE = 'taro-tools-v5';
+const CACHE = 'taro-tools-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -52,11 +52,13 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(isPage ? '/index.html' : event.request, copy));
+          // cada página con su dirección: /comprimir-pdf trae su propio título
+          // (scripts/paginas-herramientas.mjs), no se guarda como la portada
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         }
         return response;
       })
-      .catch(() => caches.match(isPage ? '/index.html' : event.request)
-        .then((cached) => cached || (isPage ? caches.match('/') : undefined)))
+      .catch(() => caches.match(event.request)
+        .then((cached) => cached || (isPage ? caches.match('/index.html').then((c) => c || caches.match('/')) : undefined)))
   );
 });

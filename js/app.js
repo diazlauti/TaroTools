@@ -447,15 +447,21 @@ const UI = (() => {
   document.body.classList.toggle('light', theme === 'light');
   const _tb = document.getElementById('theme-btn');
   if (_tb) _tb.textContent = theme === 'dark' ? '☀' : '☾';
-  const _defaultTitle = document.title;
+  // valores de la portada. Si entraste directo por /slug, el HTML ya trae los de
+  // la herramienta (scripts/paginas-herramientas.mjs) y los de la portada
+  // vienen en data-inicio, para volver a ellos al cerrar la herramienta.
+  const _inicio = (el, attr) => el ? (el.dataset.inicio != null ? el.dataset.inicio : el[attr]) : '';
+  const _titleEl = document.querySelector('title');
+  const _defaultTitle = _inicio(_titleEl, 'textContent') || document.title;
   const _descMeta = document.querySelector('meta[name="description"]');
-  const _defaultDesc = _descMeta ? _descMeta.content : '';
+  const _defaultDesc = _inicio(_descMeta, 'content');
   const _ogTitle = document.querySelector('meta[property="og:title"]');
-  const _defaultOgTitle = _ogTitle ? _ogTitle.content : '';
+  const _defaultOgTitle = _inicio(_ogTitle, 'content');
   const _ogDesc = document.querySelector('meta[property="og:description"]');
-  const _defaultOgDesc = _ogDesc ? _ogDesc.content : '';
+  const _defaultOgDesc = _inicio(_ogDesc, 'content');
   const _canonical = document.getElementById('canonical-link');
-  const _defaultCanonical = _canonical ? _canonical.href : '';
+  const _defaultCanonical = _canonical ? (_canonical.dataset.inicio || _canonical.href) : '';
+  const _ogUrl = document.querySelector('meta[property="og:url"]');
 
   // título/descripción/canonical propios por herramienta, para que compartir el
   // link (#id o /slug) muestre una preview real en redes y no siempre la misma
@@ -467,6 +473,7 @@ const UI = (() => {
     if (_ogTitle) _ogTitle.content = title;
     if (_ogDesc && tool.desc) _ogDesc.content = tool.desc;
     if (_canonical && tool.slug) _canonical.href = 'https://tarotools.is-a.dev/' + tool.slug;
+    if (_ogUrl && tool.slug) _ogUrl.content = 'https://tarotools.is-a.dev/' + tool.slug;
   }
   function resetDocMeta() {
     document.title = _defaultTitle;
@@ -474,6 +481,7 @@ const UI = (() => {
     if (_ogTitle) _ogTitle.content = _defaultOgTitle;
     if (_ogDesc) _ogDesc.content = _defaultOgDesc;
     if (_canonical) _canonical.href = _defaultCanonical;
+    if (_ogUrl) _ogUrl.content = _defaultCanonical;
   }
 
   function showToast(msg) {

@@ -1,0 +1,3 @@
+# páginas por herramienta que arma scripts/paginas-herramientas.mjs en el build
+/*.html
+!/index.html
