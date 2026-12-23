@@ -8608,17 +8608,18 @@ const Easter = (() => {
     }
   }
 
-  /* ── T_T del header: le cambia la cara ── */
+  /* ── Tarito (la mascota, abajo de la columna de extras): le cambia la cara ── */
   let faceIdx = 0, faceClicks = 0;
-  function onFaceClick(faceEl) {
+  function onFaceClick(btn) {
     faceIdx = (faceIdx + 1) % FACES.length;
-    faceEl.textContent = FACES[faceIdx];
-    bounce(faceEl);
+    const cara = btn.querySelector('.tarito__cara');
+    if (cara) cara.textContent = FACES[faceIdx];
+    bounce(btn.querySelector('.tarito__img') || btn);
     Audio.blip();
     faceClicks++;
     if (faceClicks === 8) UI.showToast('¿por qué me seguís clickeando?');
     if (faceClicks === 20) {
-      UI.showToast('✦ ok, encontraste la verdadera forma de T_T');
+      UI.showToast('✦ ok, encontraste la verdadera forma de Tarito');
       Audio.tada();
       spawnParticles(window.innerWidth / 2, window.innerHeight / 2, CONFETTI_EMOJI, 20, 130);
     }
@@ -8778,7 +8779,7 @@ const Easter = (() => {
   document.addEventListener('click', e => {
     const star = e.target.closest('.star');
     if (star) return onStarClick(e, star);
-    const face = e.target.closest('.header-deco');
+    const face = e.target.closest('.tarito');
     if (face) return onFaceClick(face);
     if (e.target.closest('.logo')) return onLogoClick();
     const counter = e.target.closest('#visit-counter');

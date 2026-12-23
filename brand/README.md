@@ -10,6 +10,7 @@ La t con plantita es la misma de toda la familia Taros (Taros Money en amarillo,
 | `taros-tools-pixel.svg` | Adentro de la página: el logo del encabezado (va inline en `index.html`, con los colores de los tokens `--brand-*`). |
 | `taros-tools-t.svg` | La t suelta, sin fondo, para poner al lado del nombre más adelante. Cambia sola entre modo claro y oscuro. |
 | `taros-tools-t-sobre-oscuro.svg` / `-sobre-claro.svg` | La t suelta con colores fijos, para cuando sabés de qué color es el fondo. |
+| `tarito.webp` | Tarito, la mascota de la familia (sacado de Taros Money). En Taro's Tools es un easter egg al final de la columna de extras: cambia de cara cada vez que lo tocás. |
 
 ## Colores
 
