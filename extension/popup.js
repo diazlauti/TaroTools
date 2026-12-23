@@ -1,10 +1,10 @@
-// La app completa de Taro's Tools (32 herramientas) vive en tarotools.netlify.app — abrirla
+// La app completa de Taro's Tools (32 herramientas) vive en tarotools.is-a.dev — abrirla
 // es simplemente navegar ahí, con el mismo deep-link #<id> que ya usa el sitio para enlazar
 // directo a una herramienta. (Se intentó empaquetar el sitio completo offline dentro de la
 // extensión, pero el sitio usa atributos onclick="..."/onchange="..." en cientos de lugares,
 // y el CSP de Manifest V3 bloquea los manejadores de eventos inline — ver BACKLOG-MEJORAS.md.)
 
-const DEFAULT_SITE = 'https://tarotools.netlify.app';
+const DEFAULT_SITE = 'https://tarotools.is-a.dev';
 
 async function getSiteUrl() {
   const { siteUrl } = await chrome.storage.local.get('siteUrl');

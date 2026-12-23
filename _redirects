@@ -1,3 +1,19 @@
+# Una sola dirección: tarotools.is-a.dev. La dirección vieja de Netlify
+# (tarotools.netlify.app) manda todo para allá con un 301, así no hay dos
+# "versiones" del sitio (cada dirección tenía su propio caché, sus misiones y
+# su tema guardados aparte) y Google indexa una sola.
+#
+# Excepción: /sw.js en la dirección vieja sirve un service worker que se borra
+# solo. Si /sw.js también redirigiera, el navegador no podría actualizar el
+# service worker viejo (no sigue redirects para eso) y esa gente quedaría para
+# siempre viendo la copia guardada. Los avances de deploy (deploy-preview-N--…)
+# y main--tarotools.netlify.app no entran en estas reglas.
+# PRUEBA TEMPORAL (se borra antes de mergear)
+https://deploy-preview-21--tarotools.netlify.app/sw.js  /sw-retirar.js  200!
+https://deploy-preview-21--tarotools.netlify.app/*      https://tarotools.is-a.dev/:splat  301!
+https://tarotools.netlify.app/sw.js  /sw-retirar.js  200!
+https://tarotools.netlify.app/*      https://tarotools.is-a.dev/:splat  301!
+
 # SPA: cualquier ruta (ej. /comprimir-pdf, la URL propia de las herramientas top)
 # tiene que servir el mismo index.html — si no, Netlify devuelve 404 porque ese
 # archivo no existe de verdad en el repo. El routing real lo hace js/app.js

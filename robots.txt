@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tarotools.netlify.app/sitemap.xml
+Sitemap: https://tarotools.is-a.dev/sitemap.xml
