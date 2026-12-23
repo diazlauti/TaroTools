@@ -4,7 +4,7 @@
 // "Abrir Taro's Tools" abren una pestaña en el sitio real (con el deep-link #<id> para ir directo
 // a la herramienta) — el QR también se genera ahí en el navegador, no hay servidor intermedio.
 
-const DEFAULT_SITE = 'https://tarotools.netlify.app';
+const DEFAULT_SITE = 'https://tarotools.is-a.dev';
 
 async function getSiteUrl() {
   const { siteUrl } = await chrome.storage.local.get('siteUrl');

@@ -3,7 +3,7 @@
 // conexión después de la primera visita. Las funciones serverless
 // (IA, descargador, visitas, libro de firmas) necesitan red sí o sí,
 // así que nunca se interceptan acá.
-const CACHE = 'taro-tools-v1';
+const CACHE = 'taro-tools-v2';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -38,18 +38,21 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/.netlify/functions/')) return;
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
+  // Primero la red, así cada vez que entrás ves la última versión publicada
+  // (HTML, CSS y JS juntos, sin mezclar uno nuevo con otro viejo). La copia
+  // guardada solo se usa sin conexión. Antes era al revés (primero el caché) y
+  // por eso a veces aparecía una versión vieja hasta recargar dos veces.
+  const isPage = event.request.mode === 'navigate';
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fresh = fetch(event.request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fresh;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(isPage ? '/index.html' : event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(isPage ? '/index.html' : event.request)
+        .then((cached) => cached || (isPage ? caches.match('/') : undefined)))
   );
 });
