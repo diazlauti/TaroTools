@@ -841,13 +841,16 @@ const ToolUI = (() => {
   const label   = (txt, forId = '') => forId ? `<label for="${forId}">${txt}</label>` : `<label>${txt}</label>`;
   const sel     = (id, opts, attrs='') => `<select id="${id}" ${attrs}>${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`;
   const ta      = (id, ph, h='') => `<textarea id="${id}" placeholder="${ph}" ${h}></textarea>`;
+  // el skeleton tiene la forma de la caja de resultado que va a aparecer (mismo
+  // borde, padding y alto: una línea de estado y el botón de descarga), así al
+  // terminar no salta el layout. El texto de arriba dice qué está pasando.
   const loader  = (id, txt) => `<div class="loader" id="${id}" role="status" aria-live="polite">
-      <div class="tt-skel" aria-hidden="true">
-        <div class="tt-skel-line tt-skel-line--sm"></div>
-        <div class="tt-skel-line tt-skel-line--lg"></div>
-        <div class="tt-skel-line" style="width:65%"></div>
-      </div>
       <span class="loader__txt">${txt}</span>
+      <div class="result-area tt-skel-box" aria-hidden="true">
+        <div class="tt-skel-line tt-skel-line--lg"></div>
+        <div class="tt-skel-line tt-skel-line--sm"></div>
+        <div class="tt-skel-btn"></div>
+      </div>
     </div>`;
   const result  = id => `<div class="result-area" id="${id}" style="display:none" role="status" aria-live="polite"></div>`;
   const copyRow = id => `<div id="${id}-copy" style="display:none;margin-top:.5rem"></div>`;
@@ -2515,7 +2518,14 @@ const ToolFn = (() => {
   }
 
   function toggleLoader(id, show) {
-    document.getElementById(id)?.classList.toggle('show', show);
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.toggle('show', show);
+    // mientras carga, el resultado anterior se esconde: si no, se ven dos cajas
+    // (el skeleton y el resultado viejo). showResult lo vuelve a mostrar.
+    if (show) {
+      const next = el.nextElementSibling;
+      if (next && next.classList.contains('result-area')) next.style.display = 'none';
+    }
   }
 
   function fmtSize(bytes) {
