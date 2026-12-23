@@ -189,7 +189,7 @@ const I18n = (() => {
       tabs:['Todas','Archivos','PDF','Imagen','Texto','Conversión','Media','Utilidades'],
       catKeys:['all','archivo','pdf','imagen','texto','conversion','media','util'],
       catNames:{ archivo:'📁 Archivos', pdf:'📄 PDF', imagen:'🖼️ Imagen', texto:'📝 Texto', conversion:'🔄 Conversión', media:'🎬 Media', util:'⚡ Utilidades', externos:'🔗 Descubrí' },
-      donBtn:'donar', donTitle:'💜 Apoyá a Taro',
+      donBtn:'donar', donTitle:'♥ Apoyá a Taro',
       donDesc:'Si esta página te fue útil, invitame un café o hacé una donación.',
       adminTitle:'// panel admin', atTools:'herramientas', atAdd:'agregar', atCats:'categorías',
       addBtn:'Agregar', saveBtn:'Guardar', deleteBtn:'Borrar', editBtn:'Editar',
@@ -8780,7 +8780,7 @@ const NowPlaying = (() => {
 
   function applyVolume() {
     audio.volume = muted ? 0 : volume;
-    if (muteBtn) muteBtn.textContent = muted || volume === 0 ? '🔇' : volume < 0.5 ? '🔉' : '🔊';
+    if (muteBtn) muteBtn.textContent = muted || volume === 0 ? '×' : volume < 0.5 ? '♪' : '♫';
     if (volSlider) volSlider.value = Math.round(volume * 100);
   }
 

@@ -213,7 +213,7 @@ header {
 }
 .ctrl-btn:hover { border-color:var(--accent); color:var(--accent); }
 #theme-btn.spin-once { animation:spin .4s ease; }
-.ctrl-btn--donate { color:var(--fg)!important; padding:.4rem .8rem; }
+.ctrl-btn--donate { color:var(--fg)!important; padding:.4rem .8rem; gap:.4rem; }
 .ctrl-btn--donate:hover { border-color:var(--accent)!important; color:var(--accent2)!important; }
 
 .lang-group { display:flex; background:transparent; border:1.5px solid var(--border); border-radius:0; overflow:hidden; }

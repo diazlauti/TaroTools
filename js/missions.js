@@ -139,7 +139,7 @@ const Missions = (() => {
     if (n < TIER_PRESETS) {
       const p = document.createElement('p');
       p.className = 'mi-locked';
-      p.textContent = '🔒 ' + (TIER_PRESETS - n) + ' misiones más para las paletas';
+      p.textContent = '▣ ' + (TIER_PRESETS - n) + ' misiones más para las paletas';
       rw.appendChild(p);
       return;
     }
@@ -166,7 +166,7 @@ const Missions = (() => {
     if (n < TIER_FREE) {
       const lk = document.createElement('p');
       lk.className = 'mi-locked';
-      lk.textContent = '🔒 ' + (TIER_FREE - n) + ' más para elegir colores libres';
+      lk.textContent = '▣ ' + (TIER_FREE - n) + ' más para elegir colores libres';
       rw.appendChild(lk);
       return;
     }
