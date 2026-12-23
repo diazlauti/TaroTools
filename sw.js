@@ -3,7 +3,7 @@
 // conexión después de la primera visita. Las funciones serverless
 // (IA, descargador, visitas, libro de firmas) necesitan red sí o sí,
 // así que nunca se interceptan acá.
-const CACHE = 'taro-tools-v4';
+const CACHE = 'taro-tools-v5';
 const CORE_ASSETS = [
   '/',
   '/index.html',
