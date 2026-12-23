@@ -625,7 +625,7 @@ const Tools = (() => {
     pdf:'<path d="M14 3H7v18h12V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     img:'<rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
     scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 10h8M8 14h5"/>',
-    merge:'<path d="M8 3v6a4 4 0 0 0 4 4 4 4 0 0 1 4 4v4M16 3v6a4 4 0 0 1-4 4"/>',
+    merge:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     split:'<path d="M12 3v7M12 10l-6 6v5M12 10l6 6v5"/>',
     phone:'<rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/>',
     down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
