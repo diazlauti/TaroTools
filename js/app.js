@@ -721,7 +721,7 @@ const Tools = (() => {
     section.className = 'tool-group' + (extraClass ? ' ' + extraClass : '');
     const title = document.createElement('h2');
     title.className = 'section-title';
-    title.textContent = titleText;
+    title.textContent = String(titleText).replace(/^[^\p{L}\p{N}]+/u, ''); // sin el emoji de la categoría
     section.appendChild(title);
     const grid = document.createElement('div');
     grid.className = 'grid';
