@@ -660,11 +660,13 @@ const Tools = (() => {
       const section = document.createElement('div');
       const title = document.createElement('p');
       title.className = 'section-title';
+      title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '2');
       title.textContent = String(s.catNames[cat] || cat).replace(/^[^\p{L}\p{N}]+/u, ''); // sin emoji
       section.appendChild(title);
 
       const grid = document.createElement('div');
       grid.className = 'grid';
+      grid.setAttribute('role', 'list');
 
       filtered.forEach(tool => {
         // las herramientas con URL propia (slug, ver objetivo SEO de PRINCIPIOS.md) se
@@ -677,8 +679,9 @@ const Tools = (() => {
         card.className = 'card' + (tool.soon ? ' card--soon' : '');
         card.style.setProperty('--i', _cardStaggerIdx++);
         card.dataset.cat = tool.cat;
-        card.setAttribute('role', 'listitem');
-        card.setAttribute('tabindex', '0');
+        // el <a> sigue siendo link para lectores de pantalla (antes role=listitem le
+        // sacaba eso); el <article> sin URL se anuncia como botón porque abre algo
+        if (!tool.slug) { card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0'); }
         card.setAttribute('aria-label', tool.name);
         if (tool.slug) card.href = '/' + tool.slug;
         card.innerHTML =
@@ -712,7 +715,6 @@ const Tools = (() => {
     if (!anyMatch) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.setAttribute('role', 'status');
       empty.innerHTML =
         `<img class="empty-state__tarito" src="/brand/tarito/sorprendido.svg" alt="" width="64" height="68">` +
         `<p class="empty-state__title">No encontramos ninguna herramienta con "${escHtml(currentSearch)}"</p>` +
@@ -726,9 +728,27 @@ const Tools = (() => {
         renderGrid();
       };
       container.appendChild(empty);
+      _announceSearch(0);
       return;
     }
     container.appendChild(fragment);
+    _announceSearch(container.querySelectorAll('.card').length);
+  }
+
+  // un solo aviso corto para lectores de pantalla cuando cambia la búsqueda o la
+  // categoría (antes toda la grilla era aria-live y se leía entera en cada tecla).
+  // Espera a que dejes de escribir para no anunciar letra por letra.
+  let _announceT = null, _lastAnnounced = '';
+  function _announceSearch(n) {
+    const out = document.getElementById('search-status'); if (!out) return;
+    const msg = (!currentSearch.trim() && currentCat === 'all') ? ''
+      : n === 0 ? `No encontramos ninguna herramienta con "${currentSearch.trim()}"`
+      : `${n} ${n === 1 ? 'herramienta' : 'herramientas'}`;
+    clearTimeout(_announceT);
+    _announceT = setTimeout(() => {
+      if (msg === _lastAnnounced) return;
+      _lastAnnounced = msg; out.textContent = msg;
+    }, 600);
   }
 
   function trackRecent(tool) {
@@ -997,6 +1017,7 @@ const ToolUI = (() => {
       `<div class="btn-row"><button class="btn" onclick="ToolFn.pdfToText()">📄 Extraer texto</button></div>` +
       loader('pdf-loader','⏳ procesando PDF...') +
       `<div class="result-area" id="pdf-result" style="display:none;max-height:260px;overflow-y:auto"></div>` +
+      `<p class="sr-only" id="pdf-status" role="status" aria-live="polite"></p>` +
       copyRow('pdf-result'),
 
     /* ── IMG RESIZE ── */
@@ -3232,13 +3253,24 @@ const ToolFn = (() => {
       }
       toggleLoader('pdf-loader', false);
       result.style.display = 'block';
-      result.textContent = text.trim() || 'No se encontró texto (puede ser un PDF escaneado).';
-      showCopyBtn('pdf-result', `() => document.getElementById('pdf-result').textContent`);
-      Audio.success();
+      result.className = 'result-area'; // por si antes había quedado en rojo por un error
+      const status = document.getElementById('pdf-status');
+      if (text.trim()) {
+        result.textContent = text.trim();
+        showCopyBtn('pdf-result', `() => document.getElementById('pdf-result').textContent`);
+        if (status) status.textContent = `Listo: texto extraído de ${pdf.numPages} ${pdf.numPages === 1 ? 'página' : 'páginas'}.`;
+        Audio.success();
+      } else {
+        // estado vacío: casi siempre es un PDF escaneado, que necesita OCR
+        result.innerHTML = 'No encontré texto en este PDF: parece escaneado (las páginas son fotos). ' +
+          '<a href="/imagen-a-texto" onclick="event.preventDefault();Tools.openToolBySlug(\'imagen-a-texto\')">Probá con Escanear texto (foto o PDF)</a>, que lee el texto de las imágenes.';
+        const copy = document.getElementById('pdf-result-copy'); if (copy) copy.style.display = 'none';
+        if (status) status.textContent = 'No se encontró texto: parece un PDF escaneado.';
+      }
     } catch(e) {
       toggleLoader('pdf-loader', false);
-      result.style.display = 'block'; result.className = 'result-area is-error';
-      result.textContent = 'Error: ' + e.message; Audio.error();
+      const copy = document.getElementById('pdf-result-copy'); if (copy) copy.style.display = 'none';
+      showResult('pdf-result', '❌ ' + escHtml(e.message), true); Audio.error();
     }
   }
 
