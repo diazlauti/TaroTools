@@ -9776,7 +9776,7 @@ const FocusMode = (() => {
    hay una herramienta abierta, chiquito en el sello de privacidad del modal.
    Cambia de cara según lo que pasa, sin animarse solo.
 ═══════════════════════════════════════════════ */
-const Tarito = (() => {
+var Tarito = (() => { // var (no const): renderGrid lo consulta antes de llegar acá
   const FACES = ['lentes', 'sonrie', 'mira-izq', 'mira-der', 'sorprendido', 'enojado', 'durmiendo', 'compu'];
   const FRASES = {
     lentes: 'tarito vigila que nada se suba a ningún lado.',
@@ -9829,7 +9829,7 @@ const Tarito = (() => {
 })();
 
 /* menú "⋯" del encabezado: ideas y donar (en celu), ir a una herramienta, modo foco */
-const MoreMenu = (() => {
+var MoreMenu = (() => {
   const btn = document.getElementById('more-btn');
   const menu = document.getElementById('more-menu');
   function open() {

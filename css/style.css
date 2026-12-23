@@ -13,9 +13,7 @@
   --accent:#9184d9; --accent2:#b4a9f2; --accent3:#7fbf8f;
   --on-accent:#12111f;
   --border:#34345a; --border2:#262640;
-  /* alias que usa el resto de la hoja (herramientas, modales) */
-  --bg2:var(--surface); --bg3:var(--surface-2); --card:var(--surface);
-  --fg:var(--text); --fg2:var(--text-muted); --fg3:var(--text-muted); --fg4:#8f8bab;
+  --fg4:#8f8bab;
   --font:'Space Mono',monospace; --mono:'Space Mono',monospace;
   --pixel:'Silkscreen',monospace; --lcd:'VT323',monospace;
   --radius-sm:0px; --radius-md:0px; --radius-lg:0px;
@@ -32,6 +30,12 @@
   --logo-mark:2.2em; --logo-gap:.5em;
   --cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M0 0L0 13L3.5 9.5L6 15L8 14L5.5 8.5L11 8.5Z' fill='%239184d9' stroke='%23161826' stroke-width='1'/%3E%3C/svg%3E") 0 0, auto;
   color-scheme:dark;
+}
+/* alias que usa el resto de la hoja (herramientas, modales). Van en body y no en
+   :root para que tomen los valores del tema claro cuando body tiene .light */
+body {
+  --bg2:var(--surface); --bg3:var(--surface-2); --card:var(--surface);
+  --fg:var(--text); --fg2:var(--text-muted); --fg3:var(--text-muted);
 }
 /* tema claro: lo elige el botón ☀ (o el sistema, si la persona nunca eligió) */
 body.light {
