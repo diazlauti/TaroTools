@@ -1027,7 +1027,7 @@ body.egg-crt { animation:crtPulse 1.4s ease; }
   .search-bar { padding:.5rem .8rem; }
   .search-bar::before { content:'~$ find'; font-size:.7rem; }
   .layout { padding:.8rem; }
-  .grid { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+  .grid { grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); }
   .card { padding:.65rem .65rem; column-gap:.5rem; }
   .card__name { font-size:.85rem; }
   .card__cat, .card__soon-badge { justify-self:start; margin-top:.2rem; }
