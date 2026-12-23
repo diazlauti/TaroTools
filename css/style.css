@@ -22,7 +22,7 @@
   /* marca Taros: fija, no cambia con el tema ni con la paleta elegida */
   --brand-violet:#4b3fa8; --brand-ink:#faf9fe; --brand-green:#7fbf8f;
   --logo-mark:2.2em; --logo-gap:.5em;
-  --tarito-w:55px; --tarito-h:72px; --touch:44px;
+  --tarito-w:55px; --tarito-h:72px;
   --cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M0 0L0 13L3.5 9.5L6 15L8 14L5.5 8.5L11 8.5Z' fill='%23ff6ef7' stroke='%23161826' stroke-width='1'/%3E%3C/svg%3E") 0 0, auto;
 }
 /* tema alternativo (dia) */
@@ -966,15 +966,15 @@ body.egg-crt { animation:crtPulse 1.4s ease; }
 
 /* Tarito: la mascota (la misma de Taros Money). Cambia de cara al tocarlo. */
 .tarito {
-  align-self:center; display:flex; align-items:flex-start; gap:.4rem;
-  min-width:var(--touch); min-height:var(--touch); padding:.25rem;
+  align-self:center; display:flex; align-items:flex-start; gap:var(--space-2);
+  min-width:var(--touch); min-height:var(--touch); padding:var(--space-1);
   background:none; border:0; color:var(--fg); font:inherit;
 }
 .tarito:focus-visible { outline:2px solid var(--accent2); outline-offset:2px; }
 .tarito__img { width:var(--tarito-w); height:var(--tarito-h); display:block; }
 .tarito__cara {
-  font-family:var(--pixel); font-size:.8rem; line-height:1; color:var(--fg);
-  background:var(--bg3); border:2px solid var(--accent2); padding:.35rem .45rem;
+  font-family:var(--pixel); font-size:var(--fs-sm); line-height:1; color:var(--fg);
+  background:var(--bg3); border:2px solid var(--accent2); padding:var(--space-1) var(--space-2);
   white-space:nowrap;
 }
 
