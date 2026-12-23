@@ -688,7 +688,8 @@ label.btn:has(+ .sr-only:focus-visible) { outline:2px solid var(--accent); outli
 /* text diff */
 .diff-cols { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
 @media (max-width:600px) { .diff-cols { grid-template-columns:1fr; } }
-.diff-ins { background:color-mix(in srgb, var(--accent3) 30%, transparent); color:var(--accent3); border-radius:0; padding:0 2px; }
+/* texto en --fg sobre fondo verde suave: en modo día el verde sobre verde no llegaba a 4.5:1; el subrayado marca lo agregado sin depender del color */
+.diff-ins { background:color-mix(in srgb, var(--accent3) 30%, transparent); color:var(--fg); border-radius:0; padding:0 2px; text-decoration:underline; text-decoration-color:var(--accent3); text-decoration-thickness:2px; text-underline-offset:2px; }
 .rx-match { background:var(--accent2); color:var(--on-accent); border-radius:0; padding:0 2px; font-weight:700; }
 .diff-del { background:color-mix(in srgb, var(--accent2) 25%, transparent); color:var(--accent2); text-decoration:line-through; border-radius:0; padding:0 2px; }
 

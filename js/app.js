@@ -6287,7 +6287,9 @@ const ToolFn = (() => {
     }).join(isLine ? '\n' : '');
     const added   = ops.filter(o => o[0] === 'ins' && o[1].trim()).length;
     const removed = ops.filter(o => o[0] === 'del' && o[1].trim()).length;
-    showResult('diff-result', html || '<span style="color:var(--fg3)">Sin diferencias — los textos son idénticos.</span>');
+    // si son iguales lo decimos claro (antes mostraba el texto entero sin marcas
+    // y había que leerlo para darse cuenta de que no cambiaba nada)
+    showResult('diff-result', (added || removed) ? html : '✅ Sin diferencias: los dos textos son idénticos.');
     document.getElementById('diff-stats').textContent =
       (added || removed) ? `+${added} agregadas · -${removed} eliminadas` : 'Los textos son idénticos';
     Audio.success();
