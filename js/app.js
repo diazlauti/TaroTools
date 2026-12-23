@@ -15,7 +15,7 @@
    ejecutar código remoto.
 ═══════════════════════════════════════════════ */
 const IS_EXTENSION = typeof location !== 'undefined' && location.protocol === 'chrome-extension:';
-const SITE_BASE = IS_EXTENSION ? 'https://tarotools.netlify.app' : '';
+const SITE_BASE = IS_EXTENSION ? 'https://tarotools.is-a.dev' : '';
 
 /* ═══════════════════════════════════════════════
    CONFIG
@@ -457,7 +457,7 @@ const UI = (() => {
     if (_descMeta && tool.desc) _descMeta.content = tool.desc;
     if (_ogTitle) _ogTitle.content = title;
     if (_ogDesc && tool.desc) _ogDesc.content = tool.desc;
-    if (_canonical && tool.slug) _canonical.href = 'https://tarotools.netlify.app/' + tool.slug;
+    if (_canonical && tool.slug) _canonical.href = 'https://tarotools.is-a.dev/' + tool.slug;
   }
   function resetDocMeta() {
     document.title = _defaultTitle;
@@ -2941,7 +2941,7 @@ const ToolFn = (() => {
     const f = document.getElementById('vc-file').files[0]; if (!f) return;
     if (IS_EXTENSION) {
       document.getElementById('vc-result').innerHTML =
-        `<span style="color:#ff8899">Esta herramienta no está disponible dentro de la extensión — abrila en <a href="${SITE_BASE}" target="_blank">tarotools.netlify.app</a>.</span>`;
+        `<span style="color:#ff8899">Esta herramienta no está disponible dentro de la extensión — abrila en <a href="${SITE_BASE}" target="_blank">tarotools.is-a.dev</a>.</span>`;
       document.getElementById('vc-result').style.display = 'block';
       return;
     }
@@ -8822,7 +8822,7 @@ const Easter = (() => {
     const ctx = canvas.getContext('2d');
     const cols = Math.floor(canvas.width / 14);
     const drops = new Array(cols).fill(0);
-    const chars = 'アイウエオカキクケコ0123456789TAROTOOLS';
+    const chars = 'アイウエオカキクケコ0123456789TAROSTOOLS';
     const start = performance.now(), DURATION = 3000;
     function draw() {
       ctx.fillStyle = 'rgba(12,13,20,.08)';

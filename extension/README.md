@@ -41,12 +41,12 @@ archivos se refleja con un click en el botón de recargar (↻) de la extensión
      para la ficha de la tienda.
    - Una política de privacidad pública (una página simple alcanza: explicá que no se recolecta ni
      se manda nada a ningún servidor propio — todo el procesamiento es local, y la única conexión
-     saliente es a tarotools.netlify.app cuando el usuario elige "Generar QR").
+     saliente es a tarotools.is-a.dev cuando el usuario elige "Generar QR").
 4. Mandalo a revisión. Google suele tardar entre un par de días y una semana.
 
 ## Si tu sitio queda en otro dominio
 
-Por defecto apunta a `https://tarotools.netlify.app`. Si en algún momento TaroTools pasa a tener
+Por defecto apunta a `https://tarotools.is-a.dev`. Si en algún momento TaroTools pasa a tener
 un dominio propio, no hace falta tocar código: abrí el popup de la extensión → "configurar sitio"
 → pegá la URL nueva. Se guarda en `chrome.storage.local`, cada instalación puede tener la suya.
 
