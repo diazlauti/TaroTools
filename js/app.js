@@ -127,7 +127,7 @@ const I18n = (() => {
     // { id:'b8',  icon:'✏️', cat:'texto',      type:'ai-correct'    },
     // { id:'b9',  icon:'🌐', cat:'texto',      type:'ai-translate'  },
     // { id:'b10', icon:'📝', cat:'texto',      type:'ai-expand'     },
-    { id:'b11', icon:'⬇️', cat:'media',      type:'cobalt-dl' },
+    { id:'b11', icon:'⬇️', cat:'media',      type:'cobalt-dl', slug:'descargar-videos' },
     { id:'b12', icon:'◼️', cat:'util',       type:'qr-gen',       slug:'generador-qr' },
     { id:'b13', icon:'🎨', cat:'util',       type:'color-conv', slug:'conversor-colores', retired:true },
     { id:'b14', icon:'🔡', cat:'texto',      type:'case-conv', slug:'mayusculas-y-minusculas' },
@@ -235,7 +235,7 @@ const I18n = (() => {
         b8:'Corregí ortografía y gramática de cualquier texto con IA.',
         b9:'Traducí texto a más de 10 idiomas con IA.',
         b10:'Expandí y desarrollá un texto corto con IA.',
-        b11:'Descargá de YouTube, TikTok, Instagram y más.',
+        b11:'Bajá videos y audios de TikTok, Instagram, X, Reddit y SoundCloud.',
         b12:'Generá códigos QR con preview en vivo y colores personalizables.',
         b13:'Convertí entre HEX, RGB y HSL al instante.',
         b14:'Cambiá el case: mayúsculas, minúsculas, título, alternado.',
@@ -328,7 +328,7 @@ const I18n = (() => {
         b8:'AI Corrector — coming soon.',
         b9:'AI Translator — coming soon.',
         b10:'AI Expander — coming soon.',
-        b11:'Download from YouTube, TikTok, Instagram and more.',
+        b11:'Download videos and audio from TikTok, Instagram, X, Reddit and SoundCloud.',
         b12:'Generate QR codes with live preview and custom colors.',
         b13:'Convert between HEX, RGB and HSL instantly.',
         b14:'Change case: uppercase, lowercase, title, alternate.',
@@ -382,7 +382,7 @@ const I18n = (() => {
         b8:'Corretor com IA — em breve.',
         b9:'Tradutor com IA — em breve.',
         b10:'Expansor com IA — em breve.',
-        b11:'Baixe do YouTube, TikTok, Instagram e mais.',
+        b11:'Baixe vídeos e áudios do TikTok, Instagram, X, Reddit e SoundCloud.',
         b12:'Gere códigos QR com preview ao vivo e cores personalizáveis.',
         b13:'Converta entre HEX, RGB e HSL instantaneamente.',
         b14:'Mude o case: maiúsculas, minúsculas, título, alternado.',
@@ -1561,55 +1561,39 @@ const ToolUI = (() => {
       result('ai-exp-result') +
       copyRow('ai-exp-result'),
 
-    /* ── COBALT DL ── */
+    /* ── COBALT DL ──
+       Solo se listan las plataformas que andan de verdad hoy (ver DL_PLATFORMS en
+       ToolFn). YouTube va aparte y dicho con palabras: bloquea las descargas que
+       pasan por servidores como el de Netlify, y no hay instancia gratis que lo
+       evite sin captcha. Si alguien pega un link de YouTube igual, se le explica
+       eso en vez de mandarlo al servidor y mostrar un error genérico. */
     'cobalt-dl': () => {
-      const platforms = [
-        { name:'YouTube',    icon:'▶️', hint:'youtube.com / youtu.be' },
-        { name:'TikTok',     icon:'🎵', hint:'tiktok.com' },
-        { name:'Instagram',  icon:'📸', hint:'instagram.com' },
-        { name:'Twitter/X',  icon:'🐦', hint:'x.com / twitter.com' },
-        { name:'Reddit',     icon:'🟠', hint:'reddit.com' },
-        { name:'SoundCloud', icon:'☁️', hint:'soundcloud.com' },
-        { name:'Twitch',     icon:'💜', hint:'twitch.tv clips' },
-        { name:'Vimeo',      icon:'🎞️', hint:'vimeo.com' },
-      ];
-      const platformsHtml = platforms.map(p =>
-        `<div title="${p.hint}" style="display:flex;flex-direction:column;align-items:center;gap:.2rem;cursor:default">
-          <span style="font-size:1.3rem">${p.icon}</span>
-          <span style="font-size:.58rem;font-family:var(--mono);color:var(--fg3)">${p.name}</span>
-        </div>`
+      const chips = ToolFn.dlPlatforms().map(p =>
+        `<li class="dl-chip"><span aria-hidden="true">${p.icon}</span> ${escHtml(p.name)}</li>`
       ).join('');
 
-      return infoBox(`Motor: <a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt.tools</a> — procesamiento 100% del lado del servidor, sin guardar tus archivos.<br>⚠️ YouTube está bloqueando las descargas sin cuenta logueada en todos los servicios similares — por ahora no funciona acá. El resto de las plataformas sí.`) +
-      `<div style="display:flex;gap:.9rem;flex-wrap:wrap;margin-bottom:1rem;padding:.7rem;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">${platformsHtml}</div>` +
-
-      label('URL del video, audio o post') +
-      `<div style="position:relative">
-        <input type="text" id="dl-url" placeholder="https://youtube.com/watch?v=..." oninput="ToolFn.dlValidateUrl()" autocomplete="off" spellcheck="false" style="padding-right:2.5rem" aria-label="URL del video, audio o post">
-        <span id="dl-url-status" style="position:absolute;right:.7rem;top:50%;transform:translateY(-50%);font-size:1rem;transition:opacity .2s;opacity:0"></span>
+      return infoBox(`Pegá el link de un video, audio o post y elegí el formato. Lo procesa un servicio externo (<a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt</a>) y no guarda tus archivos.`) +
+      `<div class="dl-platforms">
+        <p class="dl-platforms__title" id="dl-platforms-title">Anda con:</p>
+        <ul class="dl-chips" aria-labelledby="dl-platforms-title">${chips}</ul>
+        <p class="dl-platforms__no"><span aria-hidden="true">🚫</span> <b>YouTube:</b> por ahora no se puede.</p>
       </div>` +
 
-      `<div id="dl-meta" style="display:none;margin:.5rem 0;padding:.7rem .9rem;background:var(--bg3);border-radius:10px;border:1px solid var(--border);animation:fadeIn .2s">
-        <div style="display:flex;gap:.8rem;align-items:flex-start">
-          <img id="dl-thumb" src="" alt="thumbnail" style="width:80px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0;display:none">
-          <div style="min-width:0;flex:1">
-            <div id="dl-meta-title" style="font-family:var(--mono);font-size:.78rem;color:var(--fg2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-            <div id="dl-meta-site" style="font-size:.68rem;color:var(--fg3);font-family:var(--mono);margin-top:.2rem"></div>
-          </div>
-        </div>
-      </div>` +
+      `<label for="dl-url">Link del video, audio o post</label>
+      <input type="url" id="dl-url" inputmode="url" placeholder="https://www.tiktok.com/@usuario/video/..." oninput="ToolFn.dlValidateUrl()" autocomplete="off" spellcheck="false" aria-describedby="dl-url-hint">
+      <p class="dl-hint" id="dl-url-hint" aria-live="polite"></p>` +
 
-      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.5rem">
+      `<div class="dl-opts">
         <div>
-          <label style="margin-top:0">Modo</label>
+          <label for="dl-mode">Qué querés bajar</label>
           <select id="dl-mode" onchange="ToolFn.dlToggleMode()">
-            <option value="auto">🎬 Video + audio</option>
+            <option value="auto">🎬 Video con audio</option>
             <option value="audio">🎵 Solo audio</option>
             <option value="mute">🔇 Solo video (sin audio)</option>
           </select>
         </div>
         <div id="dl-quality-col">
-          <label style="margin-top:0">Calidad de video</label>
+          <label for="dl-quality">Calidad de video</label>
           <select id="dl-quality">
             <option value="max">Máxima disponible</option>
             <option value="1080" selected>1080p Full HD</option>
@@ -1618,38 +1602,41 @@ const ToolUI = (() => {
             <option value="360">360p</option>
           </select>
         </div>
-        <div id="dl-audio-col" style="display:none">
-          <label style="margin-top:0">Formato de audio</label>
+        <div id="dl-audio-col" hidden>
+          <label for="dl-audiofmt">Formato de audio</label>
           <select id="dl-audiofmt">
-            <option value="mp3">MP3 (compatible universal)</option>
-            <option value="ogg">OGG (libre)</option>
-            <option value="opus">Opus (alta compresión)</option>
-            <option value="wav">WAV (sin pérdida)</option>
-            <option value="best">Mejor disponible</option>
+            <option value="mp3">MP3 (anda en todos lados)</option>
+            <option value="ogg">OGG</option>
+            <option value="opus">Opus (pesa menos)</option>
+            <option value="wav">WAV (sin pérdida, pesa mucho)</option>
+            <option value="best">El mejor disponible</option>
           </select>
         </div>
-        <div id="dl-bitrate-col" style="display:none">
-          <label style="margin-top:0">Bitrate</label>
+        <div id="dl-bitrate-col" hidden>
+          <label for="dl-bitrate">Calidad de audio</label>
           <select id="dl-bitrate">
             <option value="320">320 kbps (máxima)</option>
             <option value="256">256 kbps</option>
-            <option value="128" selected>128 kbps (estándar)</option>
-            <option value="96">96 kbps (ligero)</option>
-            <option value="64">64 kbps (muy ligero)</option>
+            <option value="128" selected>128 kbps (normal)</option>
+            <option value="96">96 kbps (liviano)</option>
+            <option value="64">64 kbps (muy liviano)</option>
           </select>
         </div>
       </div>` +
 
       `<div class="btn-row">
-        <button class="btn" id="dl-btn" onclick="ToolFn.cobaltDl()">⬇️ Obtener enlace de descarga</button>
+        <button type="button" class="btn dl-btn" id="dl-btn" onclick="ToolFn.cobaltDl()">⬇️ Obtener enlace de descarga</button>
       </div>` +
-      loader('dl-loader', '⏳ procesando...') +
-      `<div id="dl-result" style="margin-top:.6rem"></div>` +
-      `<style>
-        @keyframes fadeIn { from { opacity:0; transform:translateY(-4px) } to { opacity:1; transform:translateY(0) } }
-        #dl-url-status.ok  { opacity:1; }
-        #dl-url-status.err { opacity:1; }
-      </style>`;
+      // skeleton con la forma del resultado: línea de estado, botón de descarga y nota
+      `<div class="dl-wait" id="dl-loader" role="status" aria-live="polite">
+        <div class="result-area dl-skel" aria-hidden="true">
+          <div class="tt-skel-line tt-skel-line--sm"></div>
+          <div class="dl-skel__btn"></div>
+          <div class="tt-skel-line" style="width:70%"></div>
+        </div>
+        <span class="loader__txt">buscando el archivo</span>
+      </div>` +
+      `<div class="dl-result" id="dl-result" role="status" aria-live="polite"></div>`;
     },
 
     /* ── QR GEN ── */
@@ -3125,81 +3112,139 @@ const ToolFn = (() => {
     }
   }
 
-// ── cobalt url validate ──
-  let _dlDebounce;
+// ── descargador (cobalt) ──
+  // Plataformas que andan hoy con netlify/functions/cobalt.js (fallback a una
+  // instancia comunitaria, probadas a mano). Es la única lista: de acá salen los
+  // chips de la herramienta y los mensajes. Si una deja de andar, sacarla de acá
+  // y del texto de la tarjeta (b11 en I18n, es/en/pt).
+  const DL_PLATFORMS = [
+    { name:'TikTok',      icon:'🎵', hosts:['tiktok.com'] },
+    { name:'Instagram',   icon:'📸', hosts:['instagram.com'] },
+    { name:'X (Twitter)', icon:'🐦', hosts:['x.com','twitter.com'] },
+    { name:'Reddit',      icon:'🟠', hosts:['reddit.com','redd.it'] },
+    { name:'SoundCloud',  icon:'☁️', hosts:['soundcloud.com'] },
+  ];
+  // YouTube bloquea las descargas desde servidores tipo Netlify y las instancias
+  // públicas de cobalt que lo soportan piden captcha (probado 2026-12-08 y 2026-12-23).
+  // Un link de acá no se manda al servidor: se explica por qué no anda.
+  const DL_YT_HOSTS = ['youtube.com','youtu.be','youtube-nocookie.com'];
+  const DL_NAMES = DL_PLATFORMS.map(p => p.name.replace(/ \(.*\)$/, ''));
+  const _dlJoin = conj => DL_NAMES.slice(0, -1).join(', ') + ` ${conj} ` + DL_NAMES[DL_NAMES.length - 1];
+  const DL_NAMES_TXT = _dlJoin('y');    // "anda con TikTok, … y SoundCloud"
+  const DL_NAMES_OR  = _dlJoin('o');    // "si está en TikTok, … o SoundCloud"
+
+  function dlPlatforms() { return DL_PLATFORMS; }
+
+  function _dlHostIn(hostname, list) {
+    const h = hostname.toLowerCase().replace(/^www\./, '');
+    return list.some(d => h === d || h.endsWith('.' + d));
+  }
+
+  // { kind: 'empty' | 'invalid' | 'youtube' | 'known' | 'other', url, platform }
+  function _dlParse(raw) {
+    const val = (raw || '').trim();
+    if (!val) return { kind:'empty' };
+    let u = null;
+    try { u = new URL(val); } catch (e) {
+      // la gente pega "tiktok.com/..." sin el https:// — se lo agregamos
+      if (/^[\w-]+(\.[\w-]+)+\//.test(val)) { try { u = new URL('https://' + val); } catch (e2) {} }
+    }
+    if (!u || !/^https?:$/.test(u.protocol)) return { kind:'invalid' };
+    if (_dlHostIn(u.hostname, DL_YT_HOSTS)) return { kind:'youtube', url:u.href };
+    const platform = DL_PLATFORMS.find(p => _dlHostIn(u.hostname, p.hosts));
+    return { kind: platform ? 'known' : 'other', url:u.href, platform };
+  }
+
+  function _dlHint(text, tone) {
+    const el = document.getElementById('dl-url-hint'); if (!el) return;
+    el.textContent = text;
+    el.className = 'dl-hint' + (tone ? ' dl-hint--' + tone : '');
+  }
+
+  // mensaje honesto para YouTube: no es un error del usuario, así que va con el
+  // estilo de aviso neutro y no con el rojo de error
+  function _dlShowYoutube() {
+    const el = document.getElementById('dl-result'); if (!el) return;
+    el.className = 'result-area dl-notice';
+    el.innerHTML =
+      `<p class="dl-notice__title"><span aria-hidden="true">▶️</span> YouTube por ahora no se puede</p>` +
+      `<p>YouTube bloquea las descargas que pasan por servicios como este, y todavía no hay una forma gratis y confiable de esquivarlo. No es tu link: es YouTube.</p>` +
+      `<p>Si el mismo video está en ${DL_NAMES_OR}, pegá ese link y anda.</p>`;
+  }
+
+  function _dlClearResult() {
+    const el = document.getElementById('dl-result'); if (!el) return;
+    el.className = 'dl-result';
+    el.innerHTML = '';
+  }
+
+  let _dlDebounce, _dlLastUrl = '';
   function dlValidateUrl() {
     clearTimeout(_dlDebounce);
-    const inp = document.getElementById('dl-url');
-    const status = document.getElementById('dl-url-status');
-    const val = inp.value.trim();
-    if (!val) { status.textContent = ''; status.className = ''; return; }
     _dlDebounce = setTimeout(() => {
-      if (!document.getElementById('dl-meta')) return; // se cambió de herramienta antes de que corra el debounce
-      try {
-        const u = new URL(val);
-        const validHosts = [
-          'youtube.com','youtu.be','www.youtube.com',
-          'tiktok.com','www.tiktok.com',
-          'instagram.com','www.instagram.com',
-          'twitter.com','x.com','www.twitter.com','www.x.com',
-          'reddit.com','www.reddit.com',
-          'soundcloud.com','www.soundcloud.com',
-          'twitch.tv','www.twitch.tv','clips.twitch.tv',
-          'vimeo.com','www.vimeo.com',
-          'dailymotion.com','www.dailymotion.com',
-          'facebook.com','www.facebook.com',
-          'bilibili.com','www.bilibili.com',
-        ];
-        const host = u.hostname.replace(/^www\./,'');
-        const known = validHosts.some(h => u.hostname === h || u.hostname.endsWith('.'+h.replace(/^www\./,'')));
-        if (known || u.protocol === 'https:') {
-          status.textContent = '✓';
-          status.style.color = 'var(--accent)';
-          // mostrar meta simplificado (solo dominio + hint)
-          document.getElementById('dl-meta').style.display = 'block';
-          document.getElementById('dl-meta-title').textContent = val.length > 60 ? val.slice(0,57)+'…' : val;
-          document.getElementById('dl-meta-site').textContent = u.hostname;
-        } else {
-          status.textContent = '⚠';
-          status.style.color = 'var(--accent2)';
-        }
-      } catch(e) {
-        status.textContent = '✕';
-        status.style.color = '#ff8899';
-        document.getElementById('dl-meta').style.display = 'none';
+      const inp = document.getElementById('dl-url');
+      if (!inp) return; // se cambió de herramienta antes de que corra el debounce
+      const res = document.getElementById('dl-result');
+      const p = _dlParse(inp.value);
+      inp.removeAttribute('aria-invalid');
+      // un resultado viejo (de otro link) ya no corresponde: se limpia
+      if (res && res.innerHTML && inp.value.trim() !== _dlLastUrl) _dlClearResult();
+      _dlLastUrl = inp.value.trim();
+      if (p.kind === 'empty') { _dlHint('', ''); return; }
+      if (p.kind === 'invalid') {
+        inp.setAttribute('aria-invalid', 'true');
+        _dlHint('Eso no parece un link. Copialo entero desde la app: empieza con https://', 'err');
+      } else if (p.kind === 'youtube') {
+        _dlHint('Es de YouTube, y YouTube por ahora no se puede.', 'warn');
+        _dlShowYoutube();
+      } else if (p.kind === 'known') {
+        _dlHint(`✓ Link de ${p.platform.name}`, 'ok');
+      } else {
+        _dlHint('No es de las redes de arriba. Podés probar, pero puede no andar.', 'warn');
       }
-    }, 350);
+    }, 300);
   }
 
   function dlToggleMode() {
-    const mode = document.getElementById('dl-mode').value;
-    const isAudio = mode === 'audio';
-    document.getElementById('dl-quality-col').style.display  = isAudio ? 'none' : '';
-    document.getElementById('dl-audio-col').style.display    = isAudio ? '' : 'none';
-    document.getElementById('dl-bitrate-col').style.display  = isAudio ? '' : 'none';
+    const isAudio = document.getElementById('dl-mode').value === 'audio';
+    document.getElementById('dl-quality-col').hidden = isAudio;
+    document.getElementById('dl-audio-col').hidden   = !isAudio;
+    document.getElementById('dl-bitrate-col').hidden = !isAudio;
+  }
+
+  function _dlBusy(on) {
+    const btn = document.getElementById('dl-btn');
+    if (btn) {
+      btn.disabled = on;
+      btn.setAttribute('aria-busy', on ? 'true' : 'false');
+      btn.textContent = on ? '⏳ Buscando…' : '⬇️ Obtener enlace de descarga';
+    }
+    toggleLoader('dl-loader', on);
   }
 
   async function cobaltDl() {
-    const url  = document.getElementById('dl-url').value.trim();
-    if (!url) {
-      showResult('dl-result', '⚠️ Ingresá una URL para continuar.', true);
+    clearTimeout(_dlDebounce);
+    const p = _dlParse(document.getElementById('dl-url').value);
+    if (p.kind === 'empty') {
+      showResult('dl-result', '⚠️ Pegá un link para empezar.', true);
+      document.getElementById('dl-url').focus();
       return;
     }
-    try { new URL(url); } catch(e) {
-      showResult('dl-result', '⚠️ La URL no es válida. Verificá que empiece con https://', true);
+    if (p.kind === 'invalid') {
+      showResult('dl-result', '⚠️ Eso no parece un link. Copialo entero desde la app: empieza con https://', true);
+      document.getElementById('dl-url').focus();
       return;
     }
+    if (p.kind === 'youtube') { _dlShowYoutube(); return; }
+    const url = p.url;
 
     const mode    = document.getElementById('dl-mode').value;
     const quality = document.getElementById('dl-quality').value;
     const audiofmt = document.getElementById('dl-audiofmt')?.value || 'mp3';
     const bitrate  = document.getElementById('dl-bitrate')?.value  || '128';
-    const btn = document.getElementById('dl-btn');
 
-    btn.disabled = true;
-    btn.textContent = '⏳ Procesando...';
-    toggleLoader('dl-loader', true);
-    document.getElementById('dl-result').innerHTML = '';
+    _dlBusy(true);
+    _dlClearResult();
 
     const body = {
       url,
@@ -3212,18 +3257,19 @@ const ToolFn = (() => {
     // limpiar keys undefined
     Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);
 
+    const tryLater = 'Probá de nuevo en un rato.';
     const ERRORS = {
-      'error.api.auth.jwt.missing':    'Las instancias de descarga disponibles ahora piden autenticación. Probá de nuevo en un rato, o directamente en cobalt.tools.',
-      'error.api.auth.key.missing':    'Las instancias de descarga disponibles ahora piden una API key. Probá de nuevo en un rato, o directamente en cobalt.tools.',
-      'error.api.rate_exceeded':       'Demasiadas solicitudes. Esperá un momento e intentá de nuevo.',
-      'error.api.content.too_long':    'El video es demasiado largo para procesar.',
-      'error.api.fetch.short_link':    'No se pudo expandir el enlace corto.',
-      'error.api.fetch.empty':         'No se encontró contenido en esa URL.',
-      'error.api.fetch.fail':          'No se pudo obtener el contenido. La URL puede ser privada o inválida.',
-      'error.api.link.unsupported':    'Esta plataforma no está soportada. Probá con YouTube, TikTok, Instagram u otras.',
-      'error.api.content.video.unavailable': 'El video no está disponible (puede ser privado, eliminado o con restricción regional).',
-      'error.api.content.age_restricted': 'El contenido tiene restricción de edad.',
-      'error.proxy.fetch_failed': 'No se pudo conectar con el servicio de descarga. Puede estar temporalmente caído o bloqueando al servidor — probá de nuevo en un rato, o directamente en cobalt.tools.',
+      'error.api.auth.jwt.missing':    'El servicio de descarga está pidiendo una verificación que no podemos hacer desde acá. ' + tryLater,
+      'error.api.auth.key.missing':    'El servicio de descarga está pidiendo una clave que no tenemos. ' + tryLater,
+      'error.api.rate_exceeded':       'Fueron muchos pedidos seguidos. Esperá unos segundos y probá de nuevo.',
+      'error.api.content.too_long':    'El video es demasiado largo para procesarlo.',
+      'error.api.fetch.short_link':    'No se pudo abrir el link acortado. Probá con el link completo.',
+      'error.api.fetch.empty':         'No se encontró nada para bajar en ese link.',
+      'error.api.fetch.fail':          'No se pudo bajar. El post puede ser privado o el link puede estar mal.',
+      'error.api.link.unsupported':    `Esa plataforma no está soportada. Anda con ${DL_NAMES_TXT}.`,
+      'error.api.content.video.unavailable': 'El video no está disponible: puede ser privado, estar borrado o bloqueado en tu país.',
+      'error.api.content.age_restricted': 'El contenido tiene restricción de edad y no se puede bajar sin cuenta.',
+      'error.proxy.fetch_failed':      'No se pudo conectar con el servicio de descarga. Puede estar caído un rato. ' + tryLater,
     };
 
     try {
@@ -3236,18 +3282,16 @@ const ToolFn = (() => {
         body: JSON.stringify(body),
       });
 
-      const data = await r.json();
-      toggleLoader('dl-loader', false);
-      btn.disabled = false;
-      btn.textContent = '⬇️ Obtener enlace de descarga';
+      // si la función se cae, Netlify devuelve HTML y no JSON
+      let data;
+      try { data = await r.json(); }
+      catch (e) { data = { status:'error', error:{ code:'error.proxy.fetch_failed' } }; }
+      _dlBusy(false);
 
       if (!r.ok || data.status === 'error') {
         const code = data?.error?.code || '';
-        const msg  = ERRORS[code] || (code ? `Error: ${code}` : 'No se pudo procesar esta URL.');
-        const hint = code === 'error.api.link.unsupported'
-          ? '<br><small style="color:var(--fg3);font-size:.7rem">Plataformas soportadas: YouTube, TikTok, Instagram, Twitter/X, Reddit, Vimeo, SoundCloud y más.</small>'
-          : '<br><small style="color:var(--fg3);font-size:.7rem">Si el problema persiste, intentá directamente en <a href="https://cobalt.tools" target="_blank" style="color:var(--accent)">cobalt.tools</a>.</small>';
-        showResult('dl-result', `⚠️ ${msg}${hint}${_retryBtn('ToolFn.cobaltDl()')}`, true);
+        const msg  = ERRORS[code] || 'No se pudo procesar ese link.';
+        showResult('dl-result', `⚠️ ${escHtml(msg)}${_retryBtn('ToolFn.cobaltDl()')}`, true);
         Audio.error();
         return;
       }
@@ -3259,35 +3303,29 @@ const ToolFn = (() => {
         const sizeStr = estSize ? ` · ~${fmtSize(parseInt(estSize))}` : '';
         const modeLabel = mode === 'audio' ? `${audiofmt.toUpperCase()} · ${bitrate} kbps` : `${quality === 'max' ? 'calidad máxima' : quality+'p'}`;
         showResult('dl-result',
-          `✅ Listo — ${modeLabel}${sizeStr}<br>` +
+          `✅ Listo: ${modeLabel}${sizeStr}<br>` +
           `<a href="${escHtml(safeUrl(dlUrl))}" target="_blank" rel="noopener" class="dl-link">⬇️ Descargar "${escHtml(fname)}"</a><br>` +
-          `<small style="color:var(--fg3);font-size:.7rem;margin-top:.4rem;display:block">` +
-          `Si no descarga automáticamente → click derecho → "Guardar enlace como"</small>`
+          `<small class="dl-small">Si no se baja solo: click derecho en el botón → "Guardar enlace como".</small>`
         );
         Audio.success();
 
       } else if (data.status === 'picker') {
         const items = data.picker || [];
-        const pickerHtml = items.map((p, i) => {
-          const thumb = p.thumb ? `<img src="${escHtml(safeUrl(p.thumb))}" style="width:60px;height:42px;object-fit:cover;border-radius:5px;border:1px solid var(--border);flex-shrink:0" alt="">` : '';
-          return `<div style="display:flex;align-items:center;gap:.6rem;padding:.5rem;background:var(--bg3);border-radius:8px;border:1px solid var(--border)">
-            ${thumb}
-            <div style="flex:1;min-width:0">
-              <div style="font-size:.72rem;color:var(--fg3);font-family:var(--mono)">${escHtml(p.type || 'archivo')} ${i+1}</div>
-            </div>
-            <a href="${escHtml(safeUrl(p.url))}" target="_blank" rel="noopener" class="dl-link" style="margin:0;flex-shrink:0">⬇️</a>
-          </div>`;
+        const pickerHtml = items.map((it, i) => {
+          const thumb = it.thumb ? `<img src="${escHtml(safeUrl(it.thumb))}" class="dl-pick__thumb" alt="">` : '';
+          const what = it.type === 'video' ? 'Video' : it.type === 'photo' ? 'Foto' : it.type === 'gif' ? 'GIF' : 'Archivo';
+          return `<li class="dl-pick">${thumb}<span class="dl-pick__name">${what} ${i+1}</span>` +
+            `<a href="${escHtml(safeUrl(it.url))}" target="_blank" rel="noopener" class="dl-link" aria-label="Descargar ${what.toLowerCase()} ${i+1}">⬇️ Bajar</a></li>`;
         }).join('');
         showResult('dl-result',
-          `✅ Se encontraron ${items.length} archivos:<br>` +
-          `<div style="display:flex;flex-direction:column;gap:.4rem;margin-top:.5rem">${pickerHtml}</div>`
+          `✅ Se encontraron ${items.length} archivos:` +
+          `<ul class="dl-picks">${pickerHtml}</ul>`
         );
         Audio.success();
 
       } else {
         showResult('dl-result',
-          `⚠️ Respuesta inesperada del servidor (status: ${data.status || 'desconocido'}).<br>` +
-          `<small style="color:var(--fg3);font-size:.7rem">Probá en <a href="https://cobalt.tools" target="_blank" style="color:var(--accent)">cobalt.tools</a> directamente.</small>` +
+          `⚠️ El servicio de descarga respondió algo que no entendemos. ${tryLater}` +
           _retryBtn('ToolFn.cobaltDl()'),
           true
         );
@@ -3295,14 +3333,10 @@ const ToolFn = (() => {
       }
 
     } catch(e) {
-      toggleLoader('dl-loader', false);
-      btn.disabled = false;
-      btn.textContent = '⬇️ Obtener enlace de descarga';
-      const isNetwork = e instanceof TypeError && e.message.includes('fetch');
+      _dlBusy(false);
       showResult('dl-result',
-        (isNetwork
-          ? `⚠️ No se pudo conectar con cobalt.tools.<br><small style="color:var(--fg3);font-size:.7rem">Verificá tu conexión o intentá de nuevo en unos minutos. El servidor puede estar temporalmente caído.</small>`
-          : `⚠️ Error inesperado: ${escHtml(e.message)}`) + _retryBtn('ToolFn.cobaltDl()'),
+        `⚠️ No se pudo conectar con el servicio de descarga. Revisá tu conexión y probá de nuevo.` +
+        _retryBtn('ToolFn.cobaltDl()'),
         true
       );
       Audio.error();
@@ -7917,7 +7951,7 @@ const ToolFn = (() => {
     previewPdfFiles, imgToPdf,
     previewVideo, compressVid, vcUpdateEstimate, vcQualityChanged, vcApplyTarget,
     previewAudio, compressAudio, acOptionsChanged, acApplyTarget,
-    pdfToText, cobaltDl,
+    pdfToText, cobaltDl, dlValidateUrl, dlToggleMode, dlPlatforms,
     liveQR, downloadQR, shareQR,
     liveColor, convertColor, pickScreenColor,
     convertCase, updateWC,
