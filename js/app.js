@@ -2428,22 +2428,55 @@ const ToolFn = (() => {
     return url;
   }
 
+  // una promesa por librería: si dos herramientas la piden a la vez, esperan la
+  // misma carga. Si falla, se borra el <script> roto y la promesa, así el próximo
+  // intento la vuelve a bajar (antes el <script> fallido quedaba y el reintento
+  // "resolvía" al toque sin librería, con un error confuso).
+  const _scriptLoads = {};
   function loadScript(src) {
     src = _cdnOrLocal(src);
-    return new Promise((res, rej) => {
-      if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    if (_scriptLoads[src]) return _scriptLoads[src];
+    _scriptLoads[src] = new Promise((res, rej) => {
       const s = document.createElement('script');
       s.src = src; s.onload = res;
-      s.onerror = () => rej(new Error('No se pudo cargar una librería externa — revisá tu conexión'));
+      s.onerror = () => {
+        s.remove();
+        delete _scriptLoads[src];
+        _markNetFail();
+        rej(new Error('No se pudo cargar una parte de la herramienta — revisá tu conexión y reintentá'));
+      };
       document.head.appendChild(s);
     });
+    return _scriptLoads[src];
+  }
+
+  // ── Reintentar ante fallas de conexión ──
+  // Si un error llega justo después de que falló una descarga (librería, motor de
+  // video) o sin conexión, el resultado ofrece "Reintentar", que repite la última
+  // acción principal que tocaste en la herramienta. Para errores de validación
+  // ("necesitás 2 PDFs") no aparece: reintentar daría lo mismo.
+  let _netFailAt = 0, _lastAction = null;
+  function _markNetFail() { _netFailAt = Date.now(); }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#tool-modal button.btn');
+    // cada acción nueva arranca "limpia": solo cuenta una falla de red que pase después del click
+    if (b && !b.classList.contains('btn--sec') && !b.classList.contains('btn--retry')) { _lastAction = b; _netFailAt = 0; }
+  }, true);
+  function retryLast(btn) {
+    const a = _lastAction;
+    if (btn) btn.closest('.result-area')?.style.setProperty('display', 'none');
+    if (a && a.isConnected && !a.disabled) { a.focus(); a.click(); }
   }
 
   function showResult(id, html, isError = false) {
     const el = document.getElementById(id); if (!el) return;
     el.style.display = 'block';
     el.className = 'result-area' + (isError ? ' is-error' : '');
-    el.innerHTML = html;
+    const netFail = isError && ((_netFailAt && Date.now() - _netFailAt < 30000) || navigator.onLine === false);
+    const canRetry = netFail && _lastAction && _lastAction.isConnected && el.closest('#tool-modal');
+    el.innerHTML = html + (canRetry
+      ? '<button type="button" class="btn btn--sec btn--touch btn--retry" onclick="ToolFn.retryLast(this)">↻ Reintentar</button>'
+      : '');
   }
 
   // ── ffmpeg.wasm: cargado on-demand solo cuando se usa el compresor de video,
@@ -2473,6 +2506,7 @@ const ToolFn = (() => {
           import(/* webpackIgnore: true */ `https://unpkg.com/@ffmpeg/util@${FFMPEG_UTIL_VER}/dist/esm/index.js`),
         ]);
       } catch (e) {
+        _markNetFail();
         throw new Error('No se pudo descargar el motor de compresión (ffmpeg) — revisá tu conexión a internet e intentá de nuevo.');
       }
       const { FFmpeg } = ffmpegMod;
@@ -3481,7 +3515,8 @@ const ToolFn = (() => {
         await _renderQR(document.getElementById('qr-live'), txt, size, bg, fg);
         document.getElementById('qr-preview-wrap').style.display = 'block';
       } catch(e) {
-        UI.showToast('⚠️ Texto muy largo para un QR');
+        // si no bajó la librería, no es culpa del texto: al volver a escribir se reintenta
+        UI.showToast(window.qrcode ? '⚠️ Texto muy largo para un QR' : '⚠️ No se pudo cargar el generador de QR — revisá tu conexión y volvé a escribir');
       }
     }, 400);
   }
@@ -8212,6 +8247,7 @@ const ToolFn = (() => {
   }
 
   return {
+    retryLast,
     previewImg, onQualityChange, compressImg, icApplyTarget,
     previewConvertFiles, convertImg,
     previewPdfFiles, imgToPdf,
