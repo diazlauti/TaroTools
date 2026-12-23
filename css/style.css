@@ -600,7 +600,8 @@ header {
 .btn--touch { min-height:var(--touch); display:inline-flex; align-items:center; justify-content:center; }
 label.btn { cursor:var(--cursor); }
 .btn:disabled { opacity:.55; cursor:not-allowed; filter:none; transform:none; }
-.btn--retry { margin-top:var(--space-2); }
+/* Reintentar va en su propia línea, debajo del mensaje, no pegado al texto */
+.btn--retry { display:flex; width:fit-content; margin-top:var(--space-2); }
 /* foco visible en el botón-label de la cámara (el input real está oculto) */
 label.btn:has(+ .sr-only:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
 
