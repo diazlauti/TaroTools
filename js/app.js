@@ -844,12 +844,15 @@ const Tools = (() => {
    TOOL UI BUILDER
 ═══════════════════════════════════════════════ */
 const ToolUI = (() => {
+  // nombre del selector para lectores de pantalla (si no, se anuncia "Choose File"):
+  // "Arrastrá un PDF acá" → "Elegí un PDF"
+  const _pickLabel = l => String(l || 'Elegí un archivo').replace(/^Arrastrá /, 'Elegí ').replace(/ acá$/, '');
   function dropZone(id, accept, onchange, label, multiple=false) {
     const icons = {'image/jpeg,image/png,image/webp':'🖼️','video/*':'🎬','audio/*':'🎵','application/pdf':'📄','image/*':'🖼️'};
     const icon = icons[accept] || '📁';
     const multAttr = multiple ? 'multiple' : '';
     return `<div class="file-drop" id="${id}-drop">
-      <input type="file" id="${id}" accept="${accept}" onchange="${onchange};ToolFn._dropName('${id}')" ${multAttr}>
+      <input type="file" id="${id}" accept="${accept}" onchange="${onchange};ToolFn._dropName('${id}')" ${multAttr} aria-label="${escHtml(_pickLabel(label))}">
       <div class="file-drop__icon">${icon}</div>
       <div class="file-drop__title">${label}</div>
       <div class="file-drop__sub">o hacé click para elegir</div>
