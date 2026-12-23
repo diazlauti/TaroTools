@@ -859,6 +859,13 @@ footer::after {
 .seg-tab.active { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
 .seg-tab:focus-visible { outline:2px solid var(--accent2); outline-offset:2px; }
 
+/* compresor de PDF y de audio (niveles en vez de sliders, 2026-12-23) */
+.pc-sizes { display:flex; justify-content:space-between; gap:var(--space-2); background:var(--bg3); padding:var(--space-2) var(--space-3); margin-bottom:var(--space-3); font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); }
+.pc-sizes__val { color:var(--fg2); }
+.pc-label { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); margin:var(--space-2) 0 var(--space-1); }
+.pc-hint { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); margin:0 0 var(--space-2); line-height:1.5; }
+.pc-check { display:flex; align-items:center; gap:var(--space-2); min-height:var(--touch); font-size:var(--fs-md); cursor:var(--cursor); margin:var(--space-2) 0 0; }
+
 .crop-box {
   position:absolute; border:2px dashed var(--accent2);
   background:rgba(255,255,255,.1); cursor:move; pointer-events:none;

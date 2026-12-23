@@ -210,7 +210,7 @@ const I18n = (() => {
         b11:'Descargador video/audio', b12:'Generador de QR', b13:'Conversor de colores',
         b14:'Conversor de mayúsculas', b15:'Contador de palabras', b16:'Base64',
         b17:'Generador de hash', b18:'Cronómetro y temporizador', b19:'Generador de UUID', b20:'¿Cuál es mi IP?',
-        b21:'Redimensionar imagen', b22:'Borrar metadatos', b23:'Generador de favicon', b24:'Borrar fondo',
+        b21:'Redimensionar imagen', b22:'Borrar metadatos', b23:'Generador de favicon', b24:'Quitar fondo liso',
         c1:'Combinar PDFs', c2:'Dividir PDF', c3:'Comprimir PDF', c4:'PDF a JPG', c5:'Desbloquear PDF', c6:'Rotar PDF', c7:'Borrar páginas', c8:'OCR — imagen a texto',
         d1:'Generador de contraseñas', d2:'Formateador de JSON', d3:'Comparador de texto',
         d4:'Conversor de unidades', d5:'Temporizador Pomodoro', d6:'Paleta de colores',
@@ -220,7 +220,7 @@ const I18n = (() => {
         f4:'Paleta de una imagen',
         g1:'Recortar imagen', g2:'Rotar/espejar imagen', g3:'Numerar páginas de PDF', g4:'Marca de agua en imagen',
         g5:'Convertir HEIC a JPG/PNG', g6:'Collage de imágenes', g7:'Comparar dos PDFs',
-        g8:'Recortar márgenes de PDF', g9:'Redactar PDF', g10:'Reparar PDF dañado',
+        g8:'Recortar márgenes de PDF', g9:'Tapar datos en un PDF', g10:'Reparar PDF dañado',
         g11:'Rellenar y firmar PDF',
         g12:'Escanear texto (foto o PDF)',
       },
@@ -248,7 +248,7 @@ const I18n = (() => {
         b21:'Redimensioná cualquier imagen a píxeles exactos o porcentaje, con preview en vivo y presets.',
         b22:'Eliminá todos los metadatos EXIF de tu foto (GPS, cámara, fecha). 100% local.',
         b23:'Convertí cualquier imagen a favicon .ico listo para usar en tu sitio web.',
-        b24:'Quitá el fondo de una imagen por color, sin IA: elegí el color de fondo y ajustá la tolerancia. Ideal para fondos lisos.',
+        b24:'Quitá un fondo de un solo color (blanco, verde, liso) de una imagen, sin IA: tocá el color del fondo o marcá la figura. Para fotos con fondos complicados no va a quedar perfecto.',
         c1:'Combiná varios PDFs en uno solo, en el orden que quieras.',
         c2:'Dividí un PDF por páginas o rangos.',
         c3:'Reducí el peso de tu PDF sin perder calidad visible.',
@@ -748,6 +748,7 @@ const Tools = (() => {
     }
     if (tool.type === 'pwd-gen' && !remembered) ToolFn.pwdGenerate();
     if (tool.type === 'unit-conv' && !remembered) ToolFn.unitCatChange();
+    if (tool.type === 'aud-compress' && !remembered) ToolFn.acSetLevel();
   }
 
   /* URL vieja de una herramienta retirada (/slug o #id): si se fusionó con
@@ -926,27 +927,23 @@ const ToolUI = (() => {
 
     /* ── AUD COMPRESS ── */
     'aud-compress': () =>
-      infoBox('Soporta <b>MP3, WAV, OGG, M4A</b>. Se exporta como WAV (sin pérdida adicional). Bajá el sample rate o pasá a Mono para reducir más el tamaño.') +
+      infoBox('Soporta <b>MP3, WAV, OGG, M4A</b>. Se guarda como <b>MP3</b>, que pesa mucho menos y se escucha en cualquier lado. Todo en tu navegador, nada se sube.') +
       label('Archivo de audio') +
       `${dropZone('ac-file','audio/*','ToolFn.previewAudio()','Arrastrá un archivo de audio acá')}` +
       `<div id="ac-audio-preview" style="margin:.5rem 0;display:none">
         <audio id="ac-orig-audio" controls style="width:100%;margin-bottom:.3rem"></audio>
-        <p id="ac-orig-info" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono)"></p>
+        <p id="ac-orig-info" class="pc-hint"></p>
       </div>` +
-      label('Canales de salida') +
-      sel('ac-ch',[['2','Estéreo (2 canales)'],['1','Mono (más liviano, ideal para voz)']],'onchange="ToolFn.acOptionsChanged()"') +
-      label('Sample rate de salida') +
-      sel('ac-sr',[['44100','44100 Hz (calidad CD, estándar)'],['22050','22050 Hz (más liviano)'],['16000','16000 Hz (voz, muy liviano)'],['8000','8000 Hz (mínimo, solo voz)']],'onchange="ToolFn.acOptionsChanged()"') +
-      `<div id="ac-estimate" style="font-size:.75rem;color:var(--fg3);font-family:var(--mono);margin:.5rem 0;min-height:1.2rem"></div>` +
-      label('Tamaño objetivo (opcional)') +
-      `<div style="display:flex;gap:.5rem;align-items:center">
-        <input type="number" id="ac-target-mb" placeholder="ej: 5" min="0" step="0.1" oninput="ToolFn.acApplyTarget()" style="flex:1">
-        <span style="color:var(--fg3);font-family:var(--mono);font-size:.75rem">MB</span>
+      `<p class="pc-label" id="ac-level-label">Calidad</p>
+      <div class="seg-tabs" role="radiogroup" aria-labelledby="ac-level-label">
+        <button type="button" class="seg-tab" role="radio" aria-checked="false" id="ac-lvl-voice" onclick="ToolFn.acSetLevel('voice')">Liviano</button>
+        <button type="button" class="seg-tab active" role="radio" aria-checked="true" id="ac-lvl-normal" onclick="ToolFn.acSetLevel('normal')">Recomendado</button>
+        <button type="button" class="seg-tab" role="radio" aria-checked="false" id="ac-lvl-high" onclick="ToolFn.acSetLevel('high')">Alta</button>
       </div>` +
-      `<p style="font-size:.62rem;color:var(--fg3);font-family:var(--mono);margin:.25rem 0 0">Ajustamos el sample rate al más cercano disponible para acercarnos a ese tamaño.</p>` +
-      `<div class="btn-row"><button class="btn" onclick="ToolFn.compressAudio()">🎵 Procesar audio</button></div>` +
+      `<p id="ac-estimate" class="pc-hint" aria-live="polite"></p>` +
+      `<div class="btn-row"><button class="btn btn--touch" id="ac-btn" onclick="ToolFn.compressAudio()">🎵 Comprimir audio</button></div>` +
       loader('ac-loader','⏳ procesando audio...') +
-      `<div id="ac-result" style="margin-top:.7rem"></div>`,
+      `<div id="ac-result" style="margin-top:.7rem" role="status" aria-live="polite"></div>`,
 
     /* ── PDF TEXT ── */
     'pdf-text': () =>
@@ -1166,7 +1163,7 @@ const ToolUI = (() => {
       const loaderHtml = loader('pc-loader','⏳ comprimiendo PDF...');
       const resultHtml = result('pc-result');
       return `<div id="pc-upload-screen">` +
-        infoBox('Reducí el peso del PDF quitando metadatos innecesarios. Para reducciones grandes, activá el modo agresivo. 100% local.') +
+        infoBox('Achicá el peso de tu PDF: se vuelven a guardar más livianas las fotos e imágenes que tiene adentro, y el texto sigue siendo texto (se puede copiar y buscar). 100% en tu navegador.') +
         `<div class="file-drop">
           <input type="file" id="pc-file" accept="application/pdf" onchange="ToolFn.pcLoad()" aria-label="Elegí un PDF para comprimir">
           <div class="file-drop__icon">🗜️</div>
@@ -1189,31 +1186,23 @@ const ToolUI = (() => {
               <div id="pc-thumbs"></div>
             </div>
             <div class="pr-panel">
-              <div style="background:var(--bg3);border-radius:8px;padding:.6rem;font-family:var(--mono);font-size:.72rem;margin-bottom:.7rem">
-                <div style="display:flex;justify-content:space-between;margin-bottom:.2rem">
-                  <span style="color:var(--fg3)">Tamaño original</span>
-                  <span id="pc-orig-size" style="color:var(--fg2)">—</span>
-                </div>
-                <div style="display:flex;justify-content:space-between">
-                  <span style="color:var(--fg3)">Estimado comprimido</span>
-                  <span id="pc-est-size" style="color:var(--accent)">—</span>
-                </div>
+              <div class="pc-sizes">
+                <span>Tamaño original</span>
+                <span id="pc-orig-size" class="pc-sizes__val">—</span>
               </div>
-              <label style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;cursor:pointer;margin-top:0">
-                <input type="checkbox" id="pc-aggressive" onchange="ToolFn.pcUpdateEst()"> Modo agresivo
+              <p class="pc-label" id="pc-level-label">¿Cuánto querés achicarlo?</p>
+              <div class="seg-tabs" role="radiogroup" aria-labelledby="pc-level-label">
+                <button type="button" class="seg-tab" role="radio" aria-checked="false" id="pc-lvl-light" onclick="ToolFn.pcSetLevel('light')">Poco</button>
+                <button type="button" class="seg-tab active" role="radio" aria-checked="true" id="pc-lvl-medium" onclick="ToolFn.pcSetLevel('medium')">Recomendado</button>
+                <button type="button" class="seg-tab" role="radio" aria-checked="false" id="pc-lvl-strong" onclick="ToolFn.pcSetLevel('strong')">Mucho</button>
+              </div>
+              <p class="pc-hint" id="pc-level-hint" aria-live="polite"></p>
+              <label class="pc-check">
+                <input type="checkbox" id="pc-aggressive" onchange="ToolFn.pcSetLevel()"> Convertir cada página en imagen
               </label>
-              <p style="font-size:.7rem;color:var(--fg3);font-family:var(--mono);margin:.25rem 0 .6rem">Convierte cada página en imagen para lograr mucha más reducción — el texto deja de ser seleccionable/buscable.</p>
-              <label for="pc-q">Calidad de imagen (modo agresivo): <span id="pc-ql" style="color:var(--accent);font-family:var(--mono)">80</span>%</label>
-              <input type="range" min="10" max="99" value="80" id="pc-q" oninput="ToolFn.pcUpdateEst()" style="width:100%;margin:.25rem 0 .4rem;accent-color:var(--accent)">
-              <p style="font-size:.7rem;color:var(--fg3);font-family:var(--mono);margin-bottom:.6rem">Sin modo agresivo, solo se eliminan metadatos (título, autor, etc.) y el archivo se reduce apenas.</p>
-              <label>Tamaño objetivo (opcional, solo en modo agresivo)</label>
-              <div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0">
-                <input type="number" id="pc-target-mb" placeholder="ej: 1" min="0" step="0.1" oninput="ToolFn.pcApplyTarget()" style="flex:1">
-                <span style="color:var(--fg3);font-family:var(--mono);font-size:.75rem">MB</span>
-              </div>
-              <p style="font-size:.62rem;color:var(--fg3);font-family:var(--mono);margin-bottom:.6rem">Activa el modo agresivo y calcula la calidad de imagen necesaria para acercarse a ese tamaño (estimación aproximada).</p>
+              <p class="pc-hint">Solo para PDFs escaneados que casi no bajan: logra más, pero el texto deja de poder copiarse o buscarse.</p>
               <div class="btn-row">
-                <button class="btn" onclick="ToolFn.pcCompress()">🗜️ Comprimir y descargar</button>
+                <button class="btn btn--touch" id="pc-btn" onclick="ToolFn.pcCompress()">🗜️ Comprimir PDF</button>
               </div>
               ${loaderHtml}${resultHtml}
             </div>
@@ -2135,7 +2124,7 @@ const ToolUI = (() => {
       return `<div id="pred-upload-screen">` +
         infoBox('Dibujá rectángulos negros sobre las páginas para tapar texto o datos sensibles (DNI, direcciones, firmas). El tapado es permanente: las páginas con algo tapado se convierten en imagen, así que no hay forma de deshacerlo ni de copiar el texto de abajo. Las páginas sin nada tapado mantienen su texto normal.') +
         `<div class="file-drop">
-          <input type="file" id="pred-file" accept="application/pdf" onchange="ToolFn.predLoad()" aria-label="Elegí un PDF para redactar">
+          <input type="file" id="pred-file" accept="application/pdf" onchange="ToolFn.predLoad()" aria-label="Elegí un PDF para tapar datos">
           <div class="file-drop__icon">⬛</div>
           <div class="file-drop__title">Arrastrá un PDF acá</div>
           <div class="file-drop__sub">o hacé click para elegir</div>
@@ -2165,7 +2154,7 @@ const ToolUI = (() => {
               </div>
               <div id="pred-info" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin-bottom:.7rem">sin tapados en esta página</div>
               <div class="btn-row">
-                <button class="btn" onclick="ToolFn.predExport()">⬛ Redactar y descargar</button>
+                <button class="btn" onclick="ToolFn.predExport()">⬛ Tapar y descargar</button>
               </div>
               ${loaderHtml}${resultHtml}
             </div>
@@ -3019,14 +3008,20 @@ const ToolFn = (() => {
   }
 
   // ── audio preview & compress ──
-  let _acFile = null;
-  const AC_SR_OPTIONS = [44100, 22050, 16000, 8000];
+  /* (2026-12-23) Antes devolvía siempre WAV, que pesa más que un MP3: con un
+     MP3 normal el "comprimido" salía ~11 veces más pesado. Ahora codifica a
+     MP3 con lamejs (JS puro, ~150 KB, sin servidor). */
+  let _acFile = null, _acLevel = 'normal';
+  const AC_LEVELS = {
+    voice:  { kbps: 48,  sr: 22050, mono: true,  label: 'Liviano: mono, 48 kbps. Ideal para voz, audios y clases.' },
+    normal: { kbps: 128, sr: 44100, mono: false, label: 'Recomendado: 128 kbps. Música que suena bien y pesa poco.' },
+    high:   { kbps: 192, sr: 44100, mono: false, label: 'Alta: 192 kbps. Casi igual al original, pesa un poco más.' },
+  };
 
   function previewAudio() {
     const f = document.getElementById('ac-file').files[0]; if (!f) return;
     _acFile = f;
-    const targetInput = document.getElementById('ac-target-mb');
-    if (targetInput) targetInput.value = '';
+    document.getElementById('ac-result').innerHTML = '';
     const audio = document.getElementById('ac-orig-audio');
     audio.src = URL.createObjectURL(f);
     document.getElementById('ac-audio-preview').style.display = 'block';
@@ -3037,65 +3032,101 @@ const ToolFn = (() => {
     };
   }
 
-  function acOptionsChanged() {
-    const targetInput = document.getElementById('ac-target-mb');
-    if (targetInput) targetInput.value = ''; // el usuario ajustó manualmente, descarta el tamaño objetivo
-    _updateAudioEstimate();
-  }
-
-  function acApplyTarget() {
-    const audio = document.getElementById('ac-orig-audio');
-    const val = parseFloat(document.getElementById('ac-target-mb').value);
-    if (!val || !audio.duration) { _updateAudioEstimate(); return; }
-    const ch = parseInt(document.getElementById('ac-ch').value);
-    const targetBytes = val * 1024 * 1024;
-    const idealSr = targetBytes / (audio.duration * ch * 2);
-    const closest = AC_SR_OPTIONS.reduce((a, b) => Math.abs(b - idealSr) < Math.abs(a - idealSr) ? b : a);
-    document.getElementById('ac-sr').value = closest;
+  function acSetLevel(level) {
+    if (level) _acLevel = level;
+    Object.keys(AC_LEVELS).forEach(k => {
+      const b = document.getElementById('ac-lvl-' + k);
+      if (!b) return;
+      b.classList.toggle('active', k === _acLevel);
+      b.setAttribute('aria-checked', k === _acLevel ? 'true' : 'false');
+    });
     _updateAudioEstimate();
   }
 
   function _updateAudioEstimate() {
-    const audio = document.getElementById('ac-orig-audio');
-    if (!audio.duration) return;
-    const ch = parseInt(document.getElementById('ac-ch').value);
-    const sr = parseInt(document.getElementById('ac-sr').value);
-    const estimatedBytes = audio.duration * sr * ch * 2; // 16-bit WAV
     const el = document.getElementById('ac-estimate');
-    if (el) {
-      el.textContent = `Tamaño estimado del WAV: ~${fmtSize(estimatedBytes)}`;
+    if (!el) return;
+    const lvl = AC_LEVELS[_acLevel];
+    const audio = document.getElementById('ac-orig-audio');
+    if (!audio || !audio.duration || !_acFile) { el.textContent = lvl.label; return; }
+    const est = audio.duration * lvl.kbps * 1000 / 8;
+    let txt = `${lvl.label} Va a pesar unos ${fmtSize(est)}.`;
+    if (est >= _acFile.size * 0.9) txt += ' Tu archivo ya pesa eso o menos: probá con Liviano.';
+    el.textContent = txt;
+  }
+
+  function _floatToInt16(f) {
+    const o = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) {
+      const v = Math.max(-1, Math.min(1, f[i]));
+      o[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
     }
+    return o;
   }
 
   async function compressAudio() {
-    const f = document.getElementById('ac-file').files[0]; if (!f) return;
+    const f = _acFile || document.getElementById('ac-file').files[0]; if (!f) return;
+    const btn = document.getElementById('ac-btn');
+    if (btn) btn.disabled = true;
+    const res = document.getElementById('ac-result');
+    res.innerHTML = '';
     toggleLoader('ac-loader', true);
+    const loaderTxt = document.querySelector('#ac-loader .loader__txt');
+    const setTxt = t => { if (loaderTxt) loaderTxt.textContent = t; };
+    let ac2 = null;
     try {
-      const targetCh = parseInt(document.getElementById('ac-ch').value);
-      const targetSr = parseInt(document.getElementById('ac-sr').value);
-      const ab = await f.arrayBuffer();
-      const ac2 = new AudioContext();
-      const decoded = await ac2.decodeAudioData(ab);
-      const offCtx = new OfflineAudioContext(
-        targetCh,
-        Math.ceil(decoded.length * (targetSr / decoded.sampleRate)),
-        targetSr
-      );
+      const lvl = AC_LEVELS[_acLevel];
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js');
+      setTxt('⏳ leyendo el audio...');
+      ac2 = new AudioContext();
+      const decoded = await ac2.decodeAudioData(await f.arrayBuffer());
+      const ch = lvl.mono || decoded.numberOfChannels < 2 ? 1 : 2;
+      const offCtx = new OfflineAudioContext(ch, Math.ceil(decoded.duration * lvl.sr), lvl.sr);
       const src = offCtx.createBufferSource();
       src.buffer = decoded; src.connect(offCtx.destination); src.start();
       const rendered = await offCtx.startRendering();
-      const wav = bufferToWav(rendered);
+      const left = _floatToInt16(rendered.getChannelData(0));
+      const right = ch === 2 ? _floatToInt16(rendered.getChannelData(1)) : null;
+      const enc = new lamejs.Mp3Encoder(ch, lvl.sr, lvl.kbps);
+      const parts = [];
+      const BLOCK = 1152, total = left.length;
+      for (let i = 0; i < total; i += BLOCK) {
+        const buf = right
+          ? enc.encodeBuffer(left.subarray(i, i + BLOCK), right.subarray(i, i + BLOCK))
+          : enc.encodeBuffer(left.subarray(i, i + BLOCK));
+        if (buf.length) parts.push(new Uint8Array(buf));
+        if ((i / BLOCK) % 200 === 0) {
+          setTxt(`⏳ convirtiendo a MP3... ${Math.round(i / total * 100)}%`);
+          await new Promise(r => setTimeout(r)); // deja respirar a la página
+        }
+      }
+      const end = enc.flush();
+      if (end.length) parts.push(new Uint8Array(end));
+      const mp3 = new Blob(parts, { type: 'audio/mpeg' });
       toggleLoader('ac-loader', false);
-      const pct = Math.round((1 - wav.size / f.size) * 100);
-      document.getElementById('ac-result').innerHTML =
-        `✅ ${fmtSize(f.size)} → ${fmtSize(wav.size)} ${pct > 0 ? '<b style="color:var(--accent)">(-'+pct+'%)</b>' : ''}<br>` +
-        `<small style="color:var(--fg3)">${targetCh === 1 ? 'Mono':'Estéreo'} · ${targetSr}Hz · WAV</small><br>` +
-        `<a href="${URL.createObjectURL(wav)}" download="taro-audio.wav" class="dl-link">⬇️ Descargar .WAV</a>`;
+      const info = `${ch === 1 ? 'Mono' : 'Estéreo'} · ${lvl.kbps} kbps · MP3`;
+      if (mp3.size >= f.size) {
+        res.innerHTML = `<div class="result-area">Tu audio ya estaba bien comprimido: en MP3 a ${lvl.kbps} kbps pesaría ${fmtSize(mp3.size)}, igual o más que el original (${fmtSize(f.size)}).` +
+          `<br><small class="pc-hint">${_acLevel === 'voice' ? 'Este archivo ya es muy liviano.' : 'Probá con Liviano.'}</small></div>`;
+        Audio.success();
+        return;
+      }
+      const pct = Math.round((1 - mp3.size / f.size) * 100);
+      const name = f.name.replace(/\.[^.]+$/, '') + '-comprimido.mp3';
+      res.innerHTML =
+        `<div class="result-area">✅ ${fmtSize(f.size)} → ${fmtSize(mp3.size)} <b style="color:var(--accent)">(-${pct}%)</b><br>` +
+        `<small class="pc-hint">${info}</small><br>` +
+        `<audio controls src="${URL.createObjectURL(mp3)}" style="width:100%;margin:.4rem 0" aria-label="Escuchar el audio comprimido"></audio>` +
+        `<a href="${URL.createObjectURL(mp3)}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar .MP3</a></div>`;
       Audio.success();
-    } catch(e) {
+    } catch (e) {
       toggleLoader('ac-loader', false);
-      document.getElementById('ac-result').innerHTML = `<span style="color:#ff8899">Error: ${e.message}</span>`;
+      res.innerHTML = `<div class="result-area is-error">❌ ${escHtml(e.message || 'No se pudo leer este audio.')}${_retryBtn('ToolFn.compressAudio()')}</div>`;
       Audio.error();
+    } finally {
+      setTxt('⏳ procesando audio...');
+      if (ac2 && ac2.close) ac2.close();
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -4899,9 +4930,8 @@ const ToolFn = (() => {
     document.getElementById('pc-upload-screen').style.display = 'none';
     document.getElementById('pc-editor').style.display = 'block';
     document.getElementById('pc-orig-size').textContent = fmtSize(f.size);
-    const targetInput = document.getElementById('pc-target-mb');
-    if (targetInput) targetInput.value = '';
-    pcUpdateEst();
+    pcSetLevel();
+    document.getElementById('pc-result').style.display = 'none';
 
     const pdfjs = await _loadPdfJs();
     const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
@@ -4929,79 +4959,231 @@ const ToolFn = (() => {
     document.getElementById('pc-editor').style.display = 'none';
     document.getElementById('pc-file').value = '';
     document.getElementById('pc-thumbs').innerHTML = '';
-    const targetInput = document.getElementById('pc-target-mb');
-    if (targetInput) targetInput.value = '';
   }
 
-  function pcUpdateEst() {
-    const aggressive = document.getElementById('pc-aggressive')?.checked;
-    const q = parseInt(document.getElementById('pc-q')?.value || 80) / 100;
-    document.getElementById('pc-ql').textContent = Math.round(q * 100);
-    if (!_pcOrigSize) return;
-    // estimación aproximada: sin modo agresivo solo se limpian metadatos (~3%);
-    // con modo agresivo el tamaño depende fuerte de la calidad de rasterizado elegida
-    const est = aggressive
-      ? Math.round(_pcOrigSize * (0.15 + q * 0.6))
-      : Math.round(_pcOrigSize * 0.97);
-    document.getElementById('pc-est-size').textContent =
-      fmtSize(est) + ` (${Math.max(0, Math.round((1 - est / _pcOrigSize) * 100))}% menos)`;
+  /* Niveles de compresión (2026-12-23): antes el modo normal solo borraba
+     metadatos y casi no achicaba nada, y el agresivo convertía todo en foto.
+     Ahora se re-guardan las imágenes que tiene el PDF adentro (JPEG más
+     liviano y, si son enormes, más chicas) y el texto queda intacto. */
+  const PC_LEVELS = {
+    light:  { q: 0.85, maxPx: 2600, raster: 2.0, hint: 'Casi no se nota la diferencia en las fotos. Achica menos.' },
+    medium: { q: 0.72, maxPx: 1800, raster: 1.6, hint: 'Buen equilibrio: las fotos se siguen viendo bien en pantalla e impresas.' },
+    strong: { q: 0.55, maxPx: 1200, raster: 1.25, hint: 'Lo más liviano posible. Las fotos pueden perder algo de detalle.' },
+  };
+  let _pcLevel = 'medium';
+
+  function pcSetLevel(level) {
+    if (level) _pcLevel = level;
+    Object.keys(PC_LEVELS).forEach(k => {
+      const b = document.getElementById('pc-lvl-' + k);
+      if (!b) return;
+      b.classList.toggle('active', k === _pcLevel);
+      b.setAttribute('aria-checked', k === _pcLevel ? 'true' : 'false');
+    });
+    const hint = document.getElementById('pc-level-hint');
+    if (hint) hint.textContent = PC_LEVELS[_pcLevel].hint;
   }
 
-  function pcApplyTarget() {
-    if (!_pcOrigSize) return;
-    const val = parseFloat(document.getElementById('pc-target-mb').value);
-    if (!val) return;
-    document.getElementById('pc-aggressive').checked = true;
-    const targetBytes = val * 1024 * 1024;
-    const targetRatio = targetBytes / _pcOrigSize;
-    // inversa de la fórmula de estimación: est = orig*(0.15 + q*0.6)
-    let q = Math.round(((targetRatio - 0.15) / 0.6) * 100);
-    q = Math.max(10, Math.min(99, q));
-    document.getElementById('pc-q').value = q;
-    pcUpdateEst();
+  // ¿es un stream de imagen que sabemos volver a comprimir sin romperlo?
+  function _pcImageInfo(PDFLib, pdf, dict) {
+    const { PDFName, PDFArray, PDFNumber, PDFBool } = PDFLib;
+    const N = n => PDFName.of(n);
+    if (dict.get(N('Subtype')) !== N('Image')) return null;
+    if (dict.get(N('ImageMask')) === PDFBool.True) return null;
+    if (dict.has(N('Decode')) || dict.has(N('Mask'))) return null;
+    const bpc = dict.get(N('BitsPerComponent'));
+    if (!(bpc instanceof PDFNumber) || bpc.asNumber() !== 8) return null;
+    let filter = dict.get(N('Filter'));
+    if (filter instanceof PDFArray) {
+      if (filter.size() !== 1) return null;
+      filter = filter.get(0);
+    }
+    let kind = null;
+    if (filter === N('DCTDecode')) kind = 'jpeg';
+    else if (filter === N('FlateDecode')) kind = 'flate';
+    else return null;
+    // espacio de color: solo RGB o gris (directo o ICCBased con 3/1 componentes)
+    let cs = dict.get(N('ColorSpace'));
+    cs = cs && pdf.context.lookup(cs);
+    let comps = 0, iccRgb = false;
+    if (cs === N('DeviceRGB')) comps = 3;
+    else if (cs === N('DeviceGray')) comps = 1;
+    else if (cs instanceof PDFArray && cs.get(0) === N('ICCBased')) {
+      const icc = pdf.context.lookup(cs.get(1));
+      const n = icc && icc.dict && icc.dict.get(N('N'));
+      comps = n instanceof PDFNumber ? n.asNumber() : 0;
+      if (comps === 3) iccRgb = true;
+      else if (comps !== 1) return null;
+    } else return null;
+    if (kind === 'flate') {
+      const parms = dict.get(N('DecodeParms'));
+      const p = parms && pdf.context.lookup(parms);
+      const pred = p && p.get && p.get(N('Predictor'));
+      if (pred instanceof PDFNumber && pred.asNumber() > 1) return null;
+    }
+    const w = dict.get(N('Width')), h = dict.get(N('Height'));
+    if (!(w instanceof PDFNumber) || !(h instanceof PDFNumber)) return null;
+    return { kind, comps, iccRgb, w: w.asNumber(), h: h.asNumber() };
+  }
+
+  async function _pcInflate(bytes) {
+    const ds = new DecompressionStream('deflate');
+    const out = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(out).arrayBuffer());
+  }
+
+  // devuelve los bytes del JPEG nuevo, o null si no conviene o no se pudo
+  async function _pcRecompressImage(info, bytes, lvl) {
+    let source;
+    if (info.kind === 'jpeg') {
+      source = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+    } else {
+      if (typeof DecompressionStream === 'undefined') return null;
+      const raw = await _pcInflate(bytes);
+      if (raw.length < info.w * info.h * info.comps) return null;
+      const c = document.createElement('canvas');
+      c.width = info.w; c.height = info.h;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(info.w, info.h);
+      const d = img.data;
+      for (let p = 0, s = 0; p < info.w * info.h; p++, s += info.comps) {
+        if (info.comps === 3) { d[p*4] = raw[s]; d[p*4+1] = raw[s+1]; d[p*4+2] = raw[s+2]; }
+        else { d[p*4] = d[p*4+1] = d[p*4+2] = raw[s]; }
+        d[p*4+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      source = c;
+    }
+    const sw = source.width, sh = source.height;
+    const scale = Math.min(1, lvl.maxPx / Math.max(sw, sh));
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(sw * scale));
+    out.height = Math.max(1, Math.round(sh * scale));
+    const octx = out.getContext('2d');
+    octx.fillStyle = '#fff'; octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(source, 0, 0, out.width, out.height);
+    if (source.close) source.close();
+    const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', lvl.q));
+    if (!blob) return null;
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w: out.width, h: out.height };
+  }
+
+  async function _pcCompressImages(pdf, lvl, onProgress) {
+    const PDFLib = window.PDFLib;
+    const { PDFName, PDFRawStream, PDFNumber } = PDFLib;
+    const N = n => PDFName.of(n);
+    const objs = pdf.context.enumerateIndirectObjects();
+    // las imágenes que se usan como máscara de transparencia de otra no se tocan
+    const masks = new Set();
+    objs.forEach(([, o]) => {
+      if (o instanceof PDFRawStream) { const m = o.dict.get(N('SMask')); if (m) masks.add(m.toString()); }
+    });
+    const candidates = objs.filter(([ref, o]) =>
+      o instanceof PDFRawStream && !masks.has(ref.toString()) && _pcImageInfo(PDFLib, pdf, o.dict));
+    let done = 0, changed = 0;
+    for (const [ref, o] of candidates) {
+      const info = _pcImageInfo(PDFLib, pdf, o.dict);
+      try {
+        const res = await _pcRecompressImage(info, o.contents, lvl);
+        if (res && res.bytes.length < o.contents.length * 0.95) {
+          const dict = o.dict.clone(pdf.context);
+          dict.set(N('Filter'), N('DCTDecode'));
+          dict.delete(N('DecodeParms'));
+          dict.set(N('Width'), PDFNumber.of(res.w));
+          dict.set(N('Height'), PDFNumber.of(res.h));
+          dict.set(N('BitsPerComponent'), PDFNumber.of(8));
+          if (!info.iccRgb) dict.set(N('ColorSpace'), N('DeviceRGB')); // el JPEG del navegador siempre es RGB
+          dict.set(N('Length'), PDFNumber.of(res.bytes.length));
+          pdf.context.assign(ref, PDFRawStream.of(dict, res.bytes));
+          changed++;
+        }
+      } catch (e) { /* imagen rara: se deja como estaba */ }
+      done++;
+      if (onProgress) onProgress(done, candidates.length);
+    }
+    return { total: candidates.length, changed };
   }
 
   async function pcCompress() {
     if (!_pcFile) return;
+    const btn = document.getElementById('pc-btn');
+    if (btn) btn.disabled = true;
     toggleLoader('pc-loader', true);
+    const loaderTxt = document.querySelector('#pc-loader .loader__txt');
+    const setTxt = t => { if (loaderTxt) loaderTxt.textContent = t; };
+    document.getElementById('pc-result').style.display = 'none';
     try {
+      const lvl = PC_LEVELS[_pcLevel];
       const aggressive = document.getElementById('pc-aggressive').checked;
-      let blob;
+      const { PDFDocument } = await _loadPdfLib();
+      const srcBytes = await _pcFile.arrayBuffer();
+      let blob, note = '';
       if (aggressive) {
-        const quality = parseInt(document.getElementById('pc-q').value) / 100;
         const pdfjs = await _loadPdfJs();
-        const { PDFDocument } = await _loadPdfLib();
-        const srcPdf = await pdfjs.getDocument({ data: await _pcFile.arrayBuffer() }).promise;
+        const srcPdf = await pdfjs.getDocument({ data: srcBytes.slice(0) }).promise;
         const outPdf = await PDFDocument.create();
         for (let i = 1; i <= srcPdf.numPages; i++) {
+          setTxt(`⏳ página ${i} de ${srcPdf.numPages}...`);
           const page = await srcPdf.getPage(i);
-          const vp = page.getViewport({ scale: 1.5 });
+          const base = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: lvl.raster });
           const c = document.createElement('canvas');
           c.width = vp.width; c.height = vp.height;
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const imgBytes = await fetch(c.toDataURL('image/jpeg', quality)).then(r => r.arrayBuffer());
-          const img = await outPdf.embedJpg(imgBytes);
-          const newPage = outPdf.addPage([vp.width, vp.height]);
-          newPage.drawImage(img, { x:0, y:0, width:vp.width, height:vp.height });
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', lvl.q));
+          const img = await outPdf.embedJpg(await jpg.arrayBuffer());
+          // la página conserva su tamaño real; solo la imagen tiene más resolución
+          const newPage = outPdf.addPage([base.width, base.height]);
+          newPage.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
         }
-        blob = new Blob([await outPdf.save()], {type:'application/pdf'});
+        blob = new Blob([await outPdf.save()], { type: 'application/pdf' });
+        note = 'Cada página quedó como imagen: el texto ya no se puede copiar ni buscar.';
       } else {
-        const { PDFDocument } = await _loadPdfLib();
-        const pdf = await PDFDocument.load(await _pcFile.arrayBuffer(), { ignoreEncryption:true });
+        let pdf;
+        try {
+          pdf = await PDFDocument.load(srcBytes);
+        } catch (e) {
+          if (/encrypt/i.test(e.message || '')) throw new Error('Este PDF tiene contraseña o restricciones y no se puede comprimir acá sin romperlo.');
+          throw e;
+        }
+        setTxt('⏳ revisando las imágenes del PDF...');
+        const stats = await _pcCompressImages(pdf, lvl, (d, t) => setTxt(`⏳ imagen ${d} de ${t}...`));
         pdf.setTitle(''); pdf.setAuthor(''); pdf.setSubject('');
         pdf.setKeywords([]); pdf.setProducer(''); pdf.setCreator('');
-        blob = new Blob([await pdf.save({ useObjectStreams: true })], {type:'application/pdf'});
+        blob = new Blob([await pdf.save({ useObjectStreams: true })], { type: 'application/pdf' });
+        note = stats.total
+          ? `Se achicaron ${stats.changed} de ${stats.total} imágenes. El texto sigue siendo texto.`
+          : 'No tiene fotos ni imágenes para achicar, así que se gana poco.';
       }
-      const saved = Math.round((1 - blob.size/_pcFile.size)*100);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'taro-compressed.pdf'; a.click();
       toggleLoader('pc-loader', false);
+      setTxt('⏳ comprimiendo PDF...');
+      const saved = Math.round((1 - blob.size / _pcFile.size) * 100);
+      if (blob.size >= _pcFile.size * 0.98) {
+        // no ofrecemos un archivo igual o más pesado que el original
+        showResult('pc-result',
+          `Este PDF ya estaba bien comprimido: no se pudo achicar más (${fmtSize(_pcFile.size)}).` +
+          `<br><small class="pc-hint">${escHtml(note)} ${aggressive ? '' : 'Si es un escaneo, probá con "Convertir cada página en imagen".'}</small>`);
+        Audio.success();
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const name = _pcFile.name.replace(/\.pdf$/i, '') + '-comprimido.pdf';
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
       showResult('pc-result',
-        `✅ ${fmtSize(_pcFile.size)} → ${fmtSize(blob.size)} ${saved>0?'(-'+saved+'%)':'(sin cambio)'}` +
-        (aggressive ? '<br><small style="color:var(--fg3)">Modo agresivo: el texto ya no es seleccionable.</small>' : '')
-      );
+        `✅ ${fmtSize(_pcFile.size)} → ${fmtSize(blob.size)} <b style="color:var(--accent)">(-${saved}%)</b>` +
+        `<br><small class="pc-hint">${escHtml(note)}</small>` +
+        `<br><a href="${url}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar PDF</a>`);
       Audio.success();
-    } catch(e) { toggleLoader('pc-loader',false); showResult('pc-result','❌ '+e.message,true); Audio.error(); }
+    } catch (e) {
+      toggleLoader('pc-loader', false);
+      setTxt('⏳ comprimiendo PDF...');
+      showResult('pc-result', '❌ ' + escHtml(e.message || 'No se pudo comprimir este PDF.') + _retryBtn('ToolFn.pcCompress()'), true);
+      Audio.error();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   // ── pdf to jpg ──
@@ -7980,7 +8162,7 @@ const ToolFn = (() => {
     previewConvertFiles, convertImg,
     previewPdfFiles, imgToPdf,
     previewVideo, compressVid, vcUpdateEstimate, vcQualityChanged, vcApplyTarget,
-    previewAudio, compressAudio, acOptionsChanged, acApplyTarget,
+    previewAudio, compressAudio, acSetLevel,
     pdfToText, cobaltDl, dlValidateUrl, dlToggleMode, dlPlatforms,
     liveQR, downloadQR, shareQR,
     liveColor, convertColor, pickScreenColor,
@@ -7991,7 +8173,7 @@ const ToolFn = (() => {
     genUUIDs, fetchIP,
     pmLoad, pmRemove, pmMerge, pmRenderList, pmDragStart, pmDrop,
     psLoad, psReset, psSetScope, psToggleSelect, psHighlightRange, psSplit,
-    pcLoad, pcReset, pcUpdateEst, pcCompress, pcApplyTarget,
+    pcLoad, pcReset, pcCompress, pcSetLevel,
     pjLoad, pjReset, pjUpdateScaleLabel, pjUpdateQLLabel, pjConvert,
     puLoad, puReset, puUnlock,
     prLoad, prReset, prSetMode, prOnSlider, prSnapDeg, prSetDeg, prSetScope, prToggleSelect, prUpdatePreview, prRotate,
