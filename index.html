@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Taro's Tools — herramientas útiles online: compresor de imágenes, unir y firmar PDF, escanear texto, generador QR y más. Sin virus, sin drama.">
 <link rel="canonical" id="canonical-link" href="https://tarotools.is-a.dev/">
-<meta name="theme-color" content="#9184d9">
+<meta name="theme-color" content="#0c0d14">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -22,136 +22,121 @@
 <title>Taro's Tools</title>
 <link rel="stylesheet" href="css/style.css">
 <script>
+document.documentElement.classList.add('js');
 /* paleta elegida por el usuario (desbloqueada en el panel de misiones), antes del primer paint */
 (function(){try{if(localStorage.getItem('tt_palette_ok')!=='1')return;var p=JSON.parse(localStorage.getItem('tt_palette')||'null');if(p){document.documentElement.style.setProperty('--accent',p.accent);document.documentElement.style.setProperty('--accent2',p.accent2);}}catch(e){}})();
 </script>
 </head>
 <body>
+<script>
+/* tema antes del primer paint: el elegido (guardado) o el del sistema */
+(function(){try{var t=localStorage.getItem('tt_theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light');}catch(e){}})();
+</script>
 
-<!-- ── DECORATIVE ── -->
-<span class="star" aria-hidden="true" style="top:10%;left:3%;font-size:1.1rem;animation-duration:6s">✦</span>
-<span class="star" aria-hidden="true" style="top:40%;right:2%;font-size:1rem;animation-duration:10s">★</span>
-<span class="star" aria-hidden="true" style="top:72%;left:5%;font-size:.9rem;animation-duration:14s">✶</span>
-<span class="star" aria-hidden="true" style="top:22%;right:7%;font-size:1.2rem;animation-duration:9s">✦</span>
-
-<div class="marquee-bar" aria-hidden="true"><span class="marquee-inner" id="mq"></span></div>
+<a class="skip-link" href="#search">Saltar al buscador</a>
 
 <!-- ── HEADER ── -->
 <header role="banner">
   <div class="logo"><svg class="logo-mark" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path class="logo-mark__bg" d="M2 0h20v1h1v1h1v20h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path class="logo-mark__t" d="M8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1z"/><path class="logo-mark__hojas" d="M12 4h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1z"/></svg><span class="logo-text"><span>Taro</span><em>'s</em> Tools</span></div>
-  <p class="tagline" id="tagline"></p>
-  <div class="header-controls" role="toolbar" aria-label="Controles">
-    <button class="ctrl-btn ctrl-btn--donate" onclick="UI.openModal('don-modal')" aria-label="Donar">
-      💜 <span id="don-lbl"></span>
-    </button>
-    <button class="ctrl-btn" onclick="Suggest.open()" aria-label="Sugerencias">✉ IDEAS</button>
-    <button class="ctrl-btn" onclick="Palette.open()" aria-label="Ir a una herramienta (Ctrl+K)" title="Ctrl+K">⌘K</button>
-    <button class="ctrl-btn" id="focus-btn" onclick="FocusMode.toggle()" aria-label="Modo foco (Ctrl+Shift+F)" title="Ctrl+Shift+F">◱</button>
-    <button class="ctrl-btn" id="theme-btn" onclick="UI.toggleTheme()" aria-label="Cambiar tema">☀</button>
-
-  </div>
+  <nav class="header-controls" aria-label="Opciones">
+    <button type="button" class="ctrl-link hide-sm" onclick="Suggest.open()">ideas</button>
+    <button type="button" class="ctrl-link hide-sm" onclick="UI.openModal('don-modal')"><span id="don-lbl"></span></button>
+    <button type="button" class="ctrl-btn" id="theme-btn" onclick="UI.toggleTheme()" aria-label="Cambiar entre tema oscuro y claro">☀</button>
+    <div class="more">
+      <button type="button" class="ctrl-btn" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu" aria-label="Más opciones">⋯</button>
+      <div class="more__menu" id="more-menu" hidden>
+        <button type="button" class="more__item show-sm" onclick="MoreMenu.close();Suggest.open()">✉ ideas</button>
+        <button type="button" class="more__item show-sm" onclick="MoreMenu.close();UI.openModal('don-modal')">♥ donar</button>
+        <button type="button" class="more__item" onclick="MoreMenu.close();Palette.open()">⌘K ir a una herramienta</button>
+        <button type="button" class="more__item" id="focus-btn" onclick="MoreMenu.close();FocusMode.toggle()">◱ modo foco</button>
+      </div>
+    </div>
+  </nav>
 </header>
-
-<!-- ── SEARCH ── -->
-<div class="search-bar" role="search">
-  <input type="search" id="search" oninput="Tools.filter()" aria-label="Buscar herramienta" autocomplete="off">
-</div>
-
-<!-- ── OTROS PROYECTOS ── -->
-<section class="projects-banner" aria-label="Otros proyectos de Taro">
-  <span class="projects-banner__label">🚀 también hice</span>
-  <div class="projects-banner__cards">
-    <a class="project-card" href="https://tarosfit.netlify.app" target="_blank" rel="noopener">
-      <span class="project-card__icon" aria-hidden="true">💪</span>
-      <span>
-        <span class="project-card__name">TarosFit</span>
-        <span class="project-card__desc">seguimiento de entrenamiento</span>
-      </span>
-      <span class="project-card__go" aria-hidden="true">↗</span>
-    </a>
-    <a class="project-card" href="https://tarosmoney.netlify.app" target="_blank" rel="noopener">
-      <span class="project-card__icon" aria-hidden="true">💰</span>
-      <span>
-        <span class="project-card__name">TarosMoney</span>
-        <span class="project-card__desc">control de finanzas personales</span>
-      </span>
-      <span class="project-card__go" aria-hidden="true">↗</span>
-    </a>
-  </div>
-</section>
 
 <!-- ── MAIN ── -->
 <div class="layout">
   <main class="content" id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__kicker" id="tagline"></p>
+      <h1 class="hero__title" id="hero-title">¿qué necesitás hacer?</h1>
+      <div class="search" role="search">
+        <label class="search__label" for="search">buscar herramienta</label>
+        <div class="search__box">
+          <span class="search__prompt" aria-hidden="true">~$</span>
+          <input type="search" id="search" oninput="Tools.filter()" autocomplete="off" aria-describedby="search-privacy">
+        </div>
+        <p class="search__privacy" id="search-privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> todo pasa en tu navegador. tus archivos no se suben.</p>
+      </div>
+    </section>
     <nav class="tabs" id="tabs-container" aria-label="Categorías"></nav>
-    <div id="tools-container" role="list"></div>
+    <div id="tools-container" role="list" aria-live="polite"></div>
   </main>
 
   <aside class="side" aria-label="Extras">
-    <section class="panel">
-      <div class="panel__bar panel__bar--accent">visitas</div>
-      <div class="panel__body">
-        <div class="counter" id="visit-counter" aria-live="off"></div>
-        <p class="counter-label">desde 2024</p>
-      </div>
-    </section>
-
-    <section class="panel" id="recent-panel" style="display:none">
-      <div class="panel__bar">recientes</div>
+    <section class="panel" id="recent-panel" style="display:none" aria-labelledby="recent-title">
+      <h2 class="panel__bar" id="recent-title">recientes</h2>
       <div class="panel__body">
         <ul class="recent-list" id="recent-list"></ul>
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel__bar">now playing</div>
+    <section class="panel rincon" aria-labelledby="rincon-title">
+      <h2 class="panel__bar" id="rincon-title">rincón de taro</h2>
       <div class="panel__body">
-        <div class="np" id="np">
-          <audio id="np-audio" preload="none"></audio>
-          <div class="np__row">
-            <button type="button" class="np__disc" id="np-disc" onclick="NowPlaying.toggle()" aria-label="Reproducir">◉</button>
-            <div style="min-width:0">
-              <div class="np__title" id="np-title">sin pista cargada</div>
-              <div class="np__sub" id="np-sub">—</div>
+        <div class="rincon__hola">
+          <button type="button" class="tarito" aria-label="Tarito, la mascota de Taro's Tools. Tocalo para cambiarle la cara">
+            <img class="tarito__img" id="tarito-img" src="/brand/tarito/lentes.svg" alt="" width="48" height="51" decoding="async">
+          </button>
+          <p class="rincon__frase" id="tarito-frase">tarito vigila que nada se suba a ningún lado.</p>
+        </div>
+
+        <details class="rincon__item">
+          <summary>♪ música</summary>
+          <div class="np" id="np">
+            <audio id="np-audio" preload="none"></audio>
+            <div class="np__row">
+              <button type="button" class="np__disc" id="np-disc" onclick="NowPlaying.toggle()" aria-label="Reproducir">◉</button>
+              <div style="min-width:0">
+                <div class="np__title" id="np-title">sin pista cargada</div>
+                <div class="np__sub" id="np-sub">—</div>
+              </div>
             </div>
+            <div class="np__bar" aria-hidden="true"><i id="np-bar-fill"></i></div>
+            <div class="np__row np__row--nav">
+              <button type="button" class="np__nav-btn" onclick="NowPlaying.prev()" aria-label="Pista anterior">⏮</button>
+              <span class="np__time" id="np-time">00:00 / 00:00</span>
+              <button type="button" class="np__nav-btn" onclick="NowPlaying.next()" aria-label="Pista siguiente">⏭</button>
+            </div>
+            <div class="np__row np__vol-row">
+              <button type="button" class="np__nav-btn" id="np-mute" onclick="NowPlaying.toggleMute()" aria-label="Silenciar">🔊</button>
+              <input type="range" id="np-vol" min="0" max="100" value="50" oninput="NowPlaying.setVolume(this.value)" aria-label="Volumen de la música">
+            </div>
+            <div class="np__track-idx" id="np-idx"></div>
           </div>
-          <div class="np__bar" aria-hidden="true"><i id="np-bar-fill"></i></div>
-          <div class="np__row np__row--nav">
-            <button type="button" class="np__nav-btn" onclick="NowPlaying.prev()" aria-label="Pista anterior">⏮</button>
-            <span class="np__time" id="np-time">00:00 / 00:00</span>
-            <button type="button" class="np__nav-btn" onclick="NowPlaying.next()" aria-label="Pista siguiente">⏭</button>
+        </details>
+
+        <details class="rincon__item" id="missions-panel">
+          <summary>⚑ misiones <span class="rincon__extra" id="mi-count">0/15</span></summary>
+          <div class="mi-bar" aria-hidden="true"><i id="mi-fill"></i></div>
+          <ul class="mi-list" id="mi-list"></ul>
+          <div class="mi-reward" id="mi-reward"></div>
+        </details>
+
+        <details class="rincon__item">
+          <summary>✎ libro de visitas</summary>
+          <div class="gb">
+            <div class="gb__entries" id="gb-list" aria-live="polite"></div>
+            <button class="gb__sign" type="button" onclick="Guestbook.sign()">firmar</button>
           </div>
-          <div class="np__row np__vol-row">
-            <button type="button" class="np__nav-btn" id="np-mute" onclick="NowPlaying.toggleMute()" aria-label="Silenciar">🔊</button>
-            <input type="range" id="np-vol" min="0" max="100" value="50" oninput="NowPlaying.setVolume(this.value)" aria-label="Volumen de la música">
-          </div>
-          <div class="np__track-idx" id="np-idx"></div>
+        </details>
+
+        <div class="rincon__visitas">
+          <span>visitas</span>
+          <div class="counter" id="visit-counter" aria-live="off"></div>
         </div>
       </div>
     </section>
-
-    <section class="panel" id="missions-panel">
-      <div class="panel__bar panel__bar--accent">misiones <span id="mi-count">0/15</span></div>
-      <div class="panel__body">
-        <div class="mi-bar" aria-hidden="true"><i id="mi-fill"></i></div>
-        <ul class="mi-list" id="mi-list"></ul>
-        <div class="mi-reward" id="mi-reward"></div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel__bar">libro de visitas</div>
-      <div class="panel__body">
-        <div class="gb">
-          <div class="gb__entries" id="gb-list" aria-live="polite"></div>
-          <button class="gb__sign" type="button" onclick="Guestbook.sign()">firmar</button>
-        </div>
-      </div>
-    </section>
-    <button type="button" class="tarito" aria-label="Tarito, la mascota de Taro's Tools">
-      <span class="tarito__cara" aria-hidden="true">T_T</span>
-      <img class="tarito__img" src="/brand/tarito.webp" alt="" width="55" height="72" loading="lazy" decoding="async">
-    </button>
   </aside>
 </div>
 
@@ -170,7 +155,7 @@
   <div class="modal">
     <button class="modal__close" onclick="UI.closeModal('tool-modal')" aria-label="Cerrar">✕</button>
     <h2 class="modal__title" id="modal-title"></h2>
-    <div class="privacy-badge" id="modal-privacy-badge" style="display:none">🔒 Se procesa en tu navegador — tu archivo nunca se sube a un servidor</div>
+    <div class="privacy-badge" id="modal-privacy-badge" style="display:none"><img id="modal-tarito" src="/brand/tarito/lentes.svg" alt="" width="32" height="34"> Se procesa en tu navegador: tu archivo nunca se sube a un servidor.</div>
     <div id="modal-body"></div>
   </div>
 </div>
@@ -236,7 +221,10 @@
   </div>
 </div>
 
-<footer role="contentinfo">made with ✦ by <span>taro</span> · Taro's Tools © <span id="footer-year">2025</span></footer>
+<footer role="contentinfo">
+  <p>familia taros: <a href="https://tarosmoney.netlify.app" target="_blank" rel="noopener">taros money</a> · <a href="https://tarosfit.netlify.app" target="_blank" rel="noopener">taros fits</a></p>
+  <p>hecho por <span>lauti</span> · Taro's Tools © <span id="footer-year">2025</span> · sin cuentas ni rastreadores</p>
+</footer>
 
 <script src="js/app.js"></script>
 <script src="js/missions.js"></script>

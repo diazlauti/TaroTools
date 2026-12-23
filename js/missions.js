@@ -27,7 +27,7 @@ const Missions = (() => {
   const TIER_FREE = 12;
 
   const PRESETS = [
-    { name:'noche',    accent:'#9184d9', accent2:'#ff6ef7' },
+    { name:'noche',    accent:'#9184d9', accent2:'#b4a9f2' },
     { name:'lima',     accent:'#c8ff00', accent2:'#ff2d95' },
     { name:'terminal', accent:'#7fbf8f', accent2:'#d9a84c' },
     { name:'hielo',    accent:'#00e5ff', accent2:'#7d6cff' },
@@ -88,7 +88,9 @@ const Missions = (() => {
   /* sin las misiones hechas, la paleta vuelve a la original */
   function clearPalette() {
     try { localStorage.removeItem(PKEY); localStorage.removeItem(PKEY + '_ok'); } catch (e) {}
-    applyPalette(PRESETS[0]);
+    // vuelve a los colores de la hoja de estilos (así el tema claro también usa los suyos)
+    document.documentElement.style.removeProperty('--accent');
+    document.documentElement.style.removeProperty('--accent2');
   }
   function currentPalette() {
     try { return JSON.parse(localStorage.getItem(PKEY) || 'null') || PRESETS[0]; }

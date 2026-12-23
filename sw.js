@@ -3,7 +3,7 @@
 // conexión después de la primera visita. Las funciones serverless
 // (IA, descargador, visitas, libro de firmas) necesitan red sí o sí,
 // así que nunca se interceptan acá.
-const CACHE = 'taro-tools-v3';
+const CACHE = 'taro-tools-v4';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -16,7 +16,8 @@ const CORE_ASSETS = [
   '/favicon-192.png',
   '/favicon.svg',
   '/apple-touch-icon.png',
-  '/brand/tarito.webp',
+  '/brand/tarito/lentes.svg',
+  '/brand/tarito/sorprendido.svg',
 ];
 
 self.addEventListener('install', (event) => {
