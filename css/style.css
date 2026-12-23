@@ -624,8 +624,9 @@ label.btn:has(+ .sr-only:focus-visible) { outline:2px solid var(--accent); outli
   height:100%; width:0%; background:var(--accent);
   border-radius:var(--radius-sm); transition:width .3s;
 }
-/* el skeleton imita la caja de resultado (mismo borde, padding y alto mínimo) */
-.ocr-skel { min-height:7.5rem; }
+/* el skeleton imita la caja de resultado (mismo borde, padding y alto mínimo);
+   white-space normal porque .result-area usa pre-wrap y el markup dejaría líneas vacías */
+.ocr-skel { min-height:5.5rem; white-space:normal; }
 .ocr-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:var(--space-2); }
 .ocr-actions .btn, .ocr-actions .dl-link { margin-top:0; min-height:var(--touch); display:inline-flex; align-items:center; }
 .ocr-skel__btn {

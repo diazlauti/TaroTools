@@ -2015,7 +2015,6 @@ const ToolUI = (() => {
             <div class="tt-skel-line tt-skel-line--lg"></div>
             <div class="tt-skel-line" style="width:84%"></div>
             <div class="tt-skel-line" style="width:90%"></div>
-            <div class="tt-skel-line" style="width:72%"></div>
             <div class="tt-skel-line tt-skel-line--sm"></div>
           </div>
         </div>
