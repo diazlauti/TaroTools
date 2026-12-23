@@ -2364,7 +2364,7 @@ const ToolUI = (() => {
       `<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:.5rem;align-items:end;margin-top:.6rem">
         <div>
           <label style="margin-top:0" for="uc-val">Desde</label>
-          <input type="number" id="uc-val" value="1" oninput="ToolFn.unitConvert()">
+          <input type="text" inputmode="decimal" id="uc-val" value="1" autocomplete="off" oninput="ToolFn.unitConvert()">
           <select id="uc-from" onchange="ToolFn.unitConvert()" style="margin-top:.35rem" aria-label="Unidad de origen"></select>
         </div>
         <button class="btn btn--sec" onclick="ToolFn.unitSwap()" style="padding:.5rem .6rem;margin-bottom:.05rem" title="Invertir" aria-label="Invertir unidades">⇄</button>
@@ -8143,7 +8143,10 @@ const ToolFn = (() => {
 
   function unitConvert() {
     const cat  = document.getElementById('uc-cat').value;
-    const val  = parseFloat(document.getElementById('uc-val').value);
+    // acepta coma decimal ("1,5"), que es como se escribe acá y lo que muestra el
+    // teclado numérico del celu en español; antes con coma no convertía nada
+    const raw  = document.getElementById('uc-val').value.trim().replace(/\s/g, '');
+    const val  = /^-?\d*[.,]?\d+$|^-?\d+[.,]$/.test(raw) ? parseFloat(raw.replace(',', '.')) : NaN;
     const from = document.getElementById('uc-from').value;
     const to   = document.getElementById('uc-to').value;
     const out  = document.getElementById('uc-out');
@@ -8151,7 +8154,8 @@ const ToolFn = (() => {
     const result = cat === 'temperatura'
       ? _cFromTemp(_tempToC(val, from), to)
       : val * UNIT_DATA[cat].units[from] / UNIT_DATA[cat].units[to];
-    out.value = String(Math.round(result * 100000) / 100000);
+    // con coma decimal, como se escribe acá (37,77778 y no 37.77778)
+    out.value = (Math.round(result * 100000) / 100000).toLocaleString('es-AR', { maximumFractionDigits: 5, useGrouping: false });
   }
 
   function unitSwap() {
