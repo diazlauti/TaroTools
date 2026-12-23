@@ -911,7 +911,7 @@ const ToolUI = (() => {
       label('Calidad: <span id="ic-ql">75</span>%') +
       `<input type="range" min="5" max="99" value="75" id="ic-q" oninput="ToolFn.onQualityChange()" style="width:100%;margin:.25rem 0 .1rem" aria-label="Calidad de la imagen comprimida">` +
       `<div id="ic-reduction" style="font-size:.75rem;color:var(--fg3);font-family:var(--mono);min-height:1.2rem;margin:.3rem 0"></div>` +
-      label('Tamaño objetivo (opcional, una sola imagen)') +
+      label('Tamaño objetivo (opcional, una sola imagen)', 'ic-target-kb') +
       `<div style="display:flex;gap:.5rem;align-items:center">
         <input type="number" id="ic-target-kb" placeholder="ej: 200" min="0" step="1" oninput="ToolFn.icApplyTarget()" style="flex:1">
         <span style="color:var(--fg3);font-family:var(--mono);font-size:.75rem">KB</span>
@@ -943,7 +943,7 @@ const ToolUI = (() => {
       label('Imágenes (múltiples)') +
       `${dropZone('cv-file','image/jpeg,image/png,image/webp','ToolFn.previewConvertFiles()','Arrastrá imágenes acá',true)}` +
       `<div id="cv-previews" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5rem;margin:.6rem 0"></div>` +
-      label('Convertir a') +
+      label('Convertir a', 'cv-fmt') +
       sel('cv-fmt', [['image/jpeg','JPG'],['image/png','PNG'],['image/webp','WEBP']]) +
       `<div class="btn-row"><button class="btn" onclick="ToolFn.convertImg()">Convertir todo</button></div>` +
       `<div id="cv-result" style="margin-top:.7rem"></div>`,
@@ -969,11 +969,11 @@ const ToolUI = (() => {
         <p id="vc-size-warning" style="display:none;font-size:.68rem;color:var(--accent2);font-family:var(--mono);margin-top:.3rem">⚠️ Archivo grande: puede tardar bastante y usar mucha memoria. Si el navegador se traba, probá con un video más corto o una escala menor.</p>
       </div>` +
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-        <div><label style="margin-top:0">Escala</label>${sel('vc-scale',[['1','100% (original)'],['0.75','75%'],['0.5','50%'],['0.25','25%']],'onchange="ToolFn.vcUpdateEstimate()"')}</div>
-        <div><label style="margin-top:0">Calidad</label>${sel('vc-quality',[['23','Alta calidad'],['28','Media'],['32','Baja'],['36','Muy baja']],'onchange="ToolFn.vcQualityChanged()"')}</div>
+        <div><label style="margin-top:0" for="vc-scale">Escala</label>${sel('vc-scale',[['1','100% (original)'],['0.75','75%'],['0.5','50%'],['0.25','25%']],'onchange="ToolFn.vcUpdateEstimate()"')}</div>
+        <div><label style="margin-top:0" for="vc-quality">Calidad</label>${sel('vc-quality',[['23','Alta calidad'],['28','Media'],['32','Baja'],['36','Muy baja']],'onchange="ToolFn.vcQualityChanged()"')}</div>
       </div>` +
       `<div id="vc-estimate" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin:.4rem 0;min-height:1.2rem" role="status" aria-live="polite"></div>` +
-      label('Tamaño objetivo (opcional)') +
+      label('Tamaño objetivo (opcional)', 'vc-target-mb') +
       `<div style="display:flex;gap:.5rem;align-items:center">
         <input type="number" id="vc-target-mb" placeholder="ej: 10" min="0" step="0.1" oninput="ToolFn.vcApplyTarget()" style="flex:1" aria-describedby="vc-target-note">
         <span style="color:var(--fg3);font-family:var(--mono);font-size:.75rem">MB</span>
@@ -1732,7 +1732,7 @@ const ToolUI = (() => {
     /* ── CASE CONV ── */
     'case-conv': () =>
       infoBox('Cambiá el case de cualquier texto con un click: <b>MAYÚSCULAS</b>/<b>minúsculas</b> para normalizar texto pegado de otro lado, <b>Título</b> para nombres y titulares, y <b>aLtErNaDo</b>/<b>Invertido</b> para memes o mensajes con estilo.') +
-      label('Texto') + ta('cc-input','Pegá el texto...') +
+      label('Texto', 'cc-input') + ta('cc-input','Pegá el texto...') +
       `<div class="btn-row">
         <button class="btn btn--sec" onclick="ToolFn.convertCase(0)">MAYÚSCULAS</button>
         <button class="btn btn--sec" onclick="ToolFn.convertCase(1)">minúsculas</button>
@@ -1745,7 +1745,7 @@ const ToolUI = (() => {
     /* ── WORD COUNT ── */
     'word-count': () =>
       infoBox('Estadísticas en tiempo real mientras escribís o pegás texto: cantidad de palabras y caracteres (útil para respetar límites de un formulario, tweet o resumen), párrafos, y un estimado de <b>tiempo de lectura</b> para calcular cuánto tarda alguien en leer tu texto.') +
-      label('Texto') +
+      label('Texto', 'wc-input') +
       `<textarea id="wc-input" placeholder="Pegá o escribí el texto..." style="min-height:120px"></textarea>` +
       `<div class="stats-row">
         <div class="stat-chip">Palabras: <b id="wc-w">0</b></div>
@@ -1956,9 +1956,9 @@ const ToolUI = (() => {
       `${dropZone('pn-file','application/pdf','ToolFn.pnLoad()','Arrastrá un PDF acá')}` +
       `<div id="pn-info" style="display:none">
         <p id="pn-pages-info" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin:.4rem 0"></p>
-        ${label('Posición')}
+        ${label('Posición', 'pn-pos')}
         ${sel('pn-pos', [['bottom-center','Abajo, centro'],['bottom-right','Abajo, derecha'],['bottom-left','Abajo, izquierda'],['top-center','Arriba, centro'],['top-right','Arriba, derecha'],['top-left','Arriba, izquierda']])}
-        ${label('Formato')}
+        ${label('Formato', 'pn-fmt')}
         ${sel('pn-fmt', [['n','1, 2, 3...'],['n-total','1 / N, 2 / N...'],['pag-n','Página 1, Página 2...']])}
         <label for="pn-start">Empezar en</label>
         <input type="number" id="pn-start" value="1" min="1" style="width:100%">
@@ -1985,7 +1985,7 @@ const ToolUI = (() => {
           <button class="pr-scope-btn" id="wm-mode-tile" onclick="ToolFn.wmSetMode('tile',this)">Repetida en diagonal</button>
         </div>
         <div id="wm-pos-row">
-          ${label('Posición')}
+          ${label('Posición', 'wm-pos')}
           ${sel('wm-pos', [['bottom-right','Abajo, derecha'],['bottom-left','Abajo, izquierda'],['top-right','Arriba, derecha'],['top-left','Arriba, izquierda'],['center','Centro']])}
         </div>
         <label for="wm-size">Tamaño: <span id="wm-size-val">4</span>% del ancho</label>
@@ -2003,7 +2003,7 @@ const ToolUI = (() => {
       label('Fotos HEIC/HEIF (múltiples)') +
       `${dropZone('hc-file','.heic,.heif,image/heic,image/heif','ToolFn.heicPreview()','Arrastrá tus fotos HEIC acá',true)}` +
       `<div id="hc-names" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin:.4rem 0"></div>` +
-      label('Convertir a') +
+      label('Convertir a', 'hc-fmt') +
       sel('hc-fmt', [['image/jpeg','JPG'],['image/png','PNG']]) +
       `<div class="btn-row"><button class="btn" id="hc-btn" onclick="ToolFn.heicConvert()">📱 Convertir</button></div>` +
       loader('hc-loader','⏳ convirtiendo (puede tardar unos segundos por foto)...') +
@@ -2247,8 +2247,8 @@ const ToolUI = (() => {
       const resultHtml = result('pfs-result');
       return `<div id="pfs-upload-screen">` +
         infoBox('Agregá texto y tu firma dibujada a mano sobre el PDF. Arrastrá cada elemento a donde quieras, ajustá tamaño, y al descargar queda aplanado — ya no se puede editar ni deshacer.') +
-        `<input type="file" id="pfs-file" accept="application/pdf" style="display:none" onchange="ToolFn.pfsLoad()">
-        <div class="file-drop" onclick="document.getElementById('pfs-file').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="event.preventDefault();this.classList.remove('drag-over');document.getElementById('pfs-file').files=event.dataTransfer.files;ToolFn.pfsLoad()">
+        `<input type="file" id="pfs-file" accept="application/pdf" style="display:none" onchange="ToolFn.pfsLoad()" aria-hidden="true" tabindex="-1">
+        <div class="file-drop" role="button" tabindex="0" aria-label="Elegí un PDF para rellenar y firmar" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('pfs-file').click()}" onclick="document.getElementById('pfs-file').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="event.preventDefault();this.classList.remove('drag-over');document.getElementById('pfs-file').files=event.dataTransfer.files;ToolFn.pfsLoad()">
           <div class="file-drop__icon">✍️</div>
           <div class="file-drop__title">Arrastrá un PDF acá</div>
           <div class="file-drop__sub">o hacé click para elegir</div>
@@ -2342,8 +2342,8 @@ const ToolUI = (() => {
         <button class="pr-scope-btn" id="diff-mode-line" onclick="ToolFn.diffSetMode('line')">Por línea</button>
       </div>` +
       `<div class="diff-cols" style="margin-top:.6rem">
-        <div>${label('Texto A')}${ta('diff-a','Texto original...','style="min-height:110px"')}</div>
-        <div>${label('Texto B')}${ta('diff-b','Texto nuevo...','style="min-height:110px"')}</div>
+        <div>${label('Texto A', 'diff-a')}${ta('diff-a','Texto original...','style="min-height:110px"')}</div>
+        <div>${label('Texto B', 'diff-b')}${ta('diff-b','Texto nuevo...','style="min-height:110px"')}</div>
       </div>` +
       `<div class="btn-row"><button class="btn" onclick="ToolFn.textDiffRun()">🆚 Comparar</button></div>` +
       `<div id="diff-stats" style="font-size:.72rem;color:var(--fg3);font-family:var(--mono);margin-top:.4rem;min-height:1rem"></div>` +
@@ -2352,7 +2352,7 @@ const ToolUI = (() => {
     /* ── UNIT CONVERTER ── */
     'unit-conv': () =>
       infoBox('Convertí entre unidades de uso común al instante.') +
-      label('Categoría') +
+      label('Categoría', 'uc-cat') +
       `<select id="uc-cat" onchange="ToolFn.unitCatChange()">
         <option value="longitud">📏 Longitud</option>
         <option value="peso">⚖️ Peso</option>
