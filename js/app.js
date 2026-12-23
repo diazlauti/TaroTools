@@ -3638,7 +3638,8 @@ const ToolFn = (() => {
     const transforms = [
       t => t.toUpperCase(),
       t => t.toLowerCase(),
-      t => t.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()),
+      // \p{L} y no \w: con \w, "árbol" quedaba "áRbol" (la tilde no cuenta como letra en \w)
+      t => t.replace(/[\p{L}\p{N}][^\s]*/gu, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()),
       t => t.split('').map((c,i) => i%2===0 ? c.toLowerCase() : c.toUpperCase()).join(''),
       t => t.split('').map(c => c===c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join(''),
     ];
@@ -6170,17 +6171,30 @@ const ToolFn = (() => {
       document.getElementById('pwd-strength-label').textContent = 'Elegí al menos un tipo de carácter';
       return;
     }
-    const rnd = new Uint32Array(len);
+    // al menos un carácter de cada tipo elegido (si no, una "con mayúsculas" podía
+    // salir sin ninguna y un sitio que las pide la rechazaba); el resto al azar,
+    // y después se mezcla todo para que los obligatorios no queden al principio
+    const sets = [useLower && 'abcdefghijklmnopqrstuvwxyz', useUpper && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                  useNum && '0123456789', useSym && '!@#$%^&*()_+-=[]{}|;:,.<>?'].filter(Boolean);
+    const rnd = new Uint32Array(len * 2);
     crypto.getRandomValues(rnd);
-    let pwd = '';
-    for (let i = 0; i < len; i++) pwd += charset[rnd[i] % charset.length];
+    const chars = [];
+    for (let i = 0; i < len; i++) {
+      const set = i < sets.length ? sets[i] : charset;
+      chars.push(set[rnd[i] % set.length]);
+    }
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = rnd[len + i] % (i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    const pwd = chars.join('');
     out.textContent = pwd;
 
     const entropy = len * Math.log2(charset.length);
     const fill  = document.getElementById('pwd-strength-fill');
     const label = document.getElementById('pwd-strength-label');
     let pct, txt, color;
-    if (entropy < 40)      { pct = 25;  txt = 'Débil';      color = '#ff4466'; }
+    if (entropy < 40)      { pct = 25;  txt = 'Débil';      color = 'var(--danger)'; }
     else if (entropy < 60) { pct = 50;  txt = 'Media';      color = 'var(--accent2)'; }
     else if (entropy < 90) { pct = 75;  txt = 'Fuerte';     color = 'var(--accent3)'; }
     else                    { pct = 100; txt = 'Muy fuerte'; color = 'var(--accent)'; }
