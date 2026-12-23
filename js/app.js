@@ -189,7 +189,7 @@ const I18n = (() => {
       tabs:['Todas','Archivos','PDF','Imagen','Texto','Conversión','Media','Utilidades'],
       catKeys:['all','archivo','pdf','imagen','texto','conversion','media','util'],
       catNames:{ archivo:'📁 Archivos', pdf:'📄 PDF', imagen:'🖼️ Imagen', texto:'📝 Texto', conversion:'🔄 Conversión', media:'🎬 Media', util:'⚡ Utilidades', externos:'🔗 Descubrí' },
-      donBtn:'donar', donTitle:'💜 Apoyá a Taro',
+      donBtn:'donar', donTitle:'♥ Apoyá a Taro',
       donDesc:'Si esta página te fue útil, invitame un café o hacé una donación.',
       adminTitle:'// panel admin', atTools:'herramientas', atAdd:'agregar', atCats:'categorías',
       addBtn:'Agregar', saveBtn:'Guardar', deleteBtn:'Borrar', editBtn:'Editar',
@@ -417,8 +417,8 @@ const I18n = (() => {
     document.getElementById('tagline').textContent = s.tagline;
     document.getElementById('search').placeholder = s.search;
     document.getElementById('don-lbl').textContent = s.donBtn;
-    const mq = document.getElementById('mq'); // la cinta de arriba se sacó en el rediseño 2026-12-23
-    if (mq) { const m = s.mq + '     '; mq.textContent = m + m; }
+    const m = s.mq + '     ';
+    document.getElementById('mq').textContent = m + m;
     Tools.renderTabs();
     Tools.renderGrid();
     if (Admin.isUnlocked() && document.getElementById('admin-modal').classList.contains('open')) {
@@ -444,14 +444,9 @@ const UI = (() => {
     if (saved === 'light' || saved === 'dark') theme = saved;
     else if (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
   } catch (e) {}
-  function _applyTheme() {
-    document.body.classList.toggle('light', theme === 'light');
-    const btn = document.getElementById('theme-btn');
-    if (btn) btn.textContent = theme === 'dark' ? '☀' : '☾';
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'dark' ? '#0c0d14' : '#efecf7';
-  }
-  _applyTheme();
+  document.body.classList.toggle('light', theme === 'light');
+  const _tb = document.getElementById('theme-btn');
+  if (_tb) _tb.textContent = theme === 'dark' ? '☀' : '☾';
   const _defaultTitle = document.title;
   const _descMeta = document.querySelector('meta[name="description"]');
   const _defaultDesc = _descMeta ? _descMeta.content : '';
@@ -466,7 +461,7 @@ const UI = (() => {
   // link (#id o /slug) muestre una preview real en redes y no siempre la misma
   // genérica, y para que Google indexe cada /slug como su propia página.
   function setToolMeta(tool) {
-    const title = `${tool.icon} ${tool.name} — Taro's Tools`;
+    const title = `${tool.name} — Taro's Tools`;
     document.title = title;
     if (_descMeta && tool.desc) _descMeta.content = tool.desc;
     if (_ogTitle) _ogTitle.content = title;
@@ -499,8 +494,9 @@ const UI = (() => {
     Audio.click();
     theme = theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('tt_theme', theme); } catch (e) {}
-    _applyTheme();
+    document.body.classList.toggle('light', theme === 'light');
     const btn = document.getElementById('theme-btn');
+    btn.textContent = theme === 'dark' ? '☀' : '☾';
     btn.classList.remove('spin-once');
     void btn.offsetWidth; // reinicia la animación si se clickea rápido varias veces
     btn.classList.add('spin-once');
@@ -600,9 +596,8 @@ const Tools = (() => {
   function filterCat(cat, el) {
     Audio.click();
     currentCat = cat;
-    document.querySelectorAll('.tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-pressed', 'false'); });
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     el.classList.add('active');
-    el.setAttribute('aria-pressed', 'true');
     renderGrid();
   }
 
@@ -615,161 +610,93 @@ const Tools = (() => {
   function renderTabs() {
     const s = I18n.get();
     document.getElementById('tabs-container').innerHTML = s.catKeys.map((c, i) =>
-      `<button type="button" class="tab${currentCat === c ? ' active' : ''}" onclick="Tools.filterCat('${c}',this)" aria-pressed="${currentCat === c}">${s.tabs[i]}</button>`
+      `<button class="tab${currentCat === c ? ' active' : ''}" onclick="Tools.filterCat('${c}',this)" role="tab" aria-selected="${currentCat === c}">${s.tabs[i]}</button>`
     ).join('');
   }
 
-  // íconos de línea (en vez de emojis de colores) para la lista de la portada;
-  // si una herramienta no tiene, se usa su emoji de siempre
-  const ICON_PATHS = {
-    pdf:'<path d="M14 3H7v18h12V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
-    img:'<rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
-    scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 10h8M8 14h5"/>',
-    merge:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-    split:'<path d="M12 3v7M12 10l-6 6v5M12 10l6 6v5"/>',
-    phone:'<rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/>',
-    down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
-    film:'<rect x="3" y="5" width="18" height="14"/><path d="M10 9l5 3-5 3z"/>',
-    music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-    swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
-    text:'<path d="M5 6h14M12 6v13M8 19h8"/>',
-    count:'<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
-    diff:'<path d="M5 4v16M19 4v16M9 8h6M9 16h6M12 13v6"/>',
-    qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>',
-    clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
-    key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
-    ruler:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
-    resize:'<path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/>',
-    eraser:'<path d="M4 20h16M7 16l9-12 5 4-9 12H7z"/>',
-    crop:'<path d="M6 2v16h16M2 6h16v16"/>',
-    rotate:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
-    drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
-    grid:'<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
-    hash:'<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/>',
-    block:'<path d="M14 3H7v18h12V8z"/><path d="M9 11h8v4H9z"/>',
-    pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 20h6"/>',
-    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-    zip:'<path d="M14 3H7v18h12V8z"/><path d="M14 3v5h5M10 9v8"/>',
-    bin:'<path d="M5 5l14 14M19 5L5 19"/>',
-  };
+  const PIXEL_ICONS = {"pdf": "M0 0h7v1h-7zM0 1h1v1h-1zM6 1h2v1h-2zM0 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM6 3h4v1h-4zM0 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM2 5h6v1h-6zM9 5h1v1h-1zM0 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM2 7h6v1h-6zM9 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM2 9h4v1h-4zM9 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h10v1h-10z", "img": "M0 0h12v1h-12zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h2v1h-2zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM6 6h3v1h-3zM11 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM5 7h5v1h-5zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h10v1h-10zM0 9h12v1h-12z", "scan": "M0 0h3v1h-3zM9 0h3v1h-3zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM11 2h1v1h-1zM2 4h8v1h-8zM2 6h6v1h-6zM2 8h7v1h-7zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h3v1h-3zM9 11h3v1h-3z", "merge": "M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM0 2h2v1h-2zM10 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM4 4h4v1h-4zM0 5h2v1h-2zM10 5h2v1h-2zM2 6h2v1h-2zM8 6h2v1h-2zM4 7h4v1h-4zM0 8h2v1h-2zM10 8h2v1h-2zM2 9h2v1h-2zM8 9h2v1h-2zM4 10h4v1h-4z", "split": "M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM4 4h4v1h-4zM3 5h2v1h-2zM7 5h2v1h-2zM2 6h2v1h-2zM8 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1z", "phone": "M2 0h8v1h-8zM2 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM5 9h2v1h-2zM9 9h1v1h-1zM2 10h8v1h-8z", "down": "M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM2 4h1v1h-1zM5 4h2v1h-2zM9 4h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2zM1 10h10v1h-10zM1 11h10v1h-10z", "film": "M0 0h12v1h-12zM0 1h1v1h-1zM2 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM0 2h3v1h-3zM9 2h3v1h-3zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h2v1h-2zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h3v1h-3zM4 4h3v1h-3zM9 4h3v1h-3zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h4v1h-4zM9 5h1v1h-1zM11 5h1v1h-1zM0 6h3v1h-3zM4 6h3v1h-3zM9 6h3v1h-3zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM0 8h3v1h-3zM9 8h3v1h-3zM0 9h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12z", "music": "M6 0h6v1h-6zM4 1h8v1h-8zM4 2h2v1h-2zM10 2h2v1h-2zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM2 7h3v1h-3zM9 7h3v1h-3zM1 8h4v1h-4zM8 8h4v1h-4zM1 9h4v1h-4zM8 9h4v1h-4zM2 10h2v1h-2zM9 10h2v1h-2z", "swap": "M8 0h1v1h-1zM8 1h2v1h-2zM0 2h11v1h-11zM8 3h2v1h-2zM8 4h1v1h-1zM3 6h1v1h-1zM2 7h2v1h-2zM1 8h11v1h-11zM2 9h2v1h-2zM3 10h1v1h-1z", "text": "M0 0h12v1h-12zM0 1h12v1h-12zM0 2h1v1h-1zM5 2h2v1h-2zM11 2h1v1h-1zM5 3h2v1h-2zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM4 9h4v1h-4zM3 10h6v1h-6z", "count": "M3 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM7 1h1v1h-1zM0 2h11v1h-11zM3 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM6 6h1v1h-1zM0 7h11v1h-11zM2 8h1v1h-1zM6 8h1v1h-1zM2 9h1v1h-1zM6 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1z", "diff": "M0 0h5v1h-5zM6 0h5v1h-5zM0 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h3v1h-3zM0 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM10 7h1v1h-1zM0 8h5v1h-5zM6 8h5v1h-5z", "qr": "M0 0h4v1h-4zM6 0h1v1h-1zM8 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM0 3h4v1h-4zM5 3h1v1h-1zM8 3h4v1h-4zM5 4h2v1h-2zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h2v1h-2zM1 6h1v1h-1zM4 6h2v1h-2zM7 6h1v1h-1zM10 6h1v1h-1zM5 7h1v1h-1zM7 7h2v1h-2zM10 7h1v1h-1zM0 8h4v1h-4zM6 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h2v1h-2zM10 9h2v1h-2zM0 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM0 11h4v1h-4zM5 11h1v1h-1zM7 11h2v1h-2zM10 11h1v1h-1z", "clock": "M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h3v1h-3zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM2 9h2v1h-2zM8 9h2v1h-2zM4 10h4v1h-4z", "key": "M1 1h4v1h-4zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM5 3h1v1h-1zM0 4h1v1h-1zM2 4h2v1h-2zM5 4h7v1h-7zM0 5h1v1h-1zM5 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM1 6h4v1h-4zM9 6h1v1h-1zM11 6h1v1h-1z", "ruler": "M0 0h12v1h-12zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h12v1h-12z", "resize": "M0 0h4v1h-4zM0 1h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM5 5h1v1h-1zM6 6h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM10 10h2v1h-2zM8 11h4v1h-4z", "eraser": "M6 0h2v1h-2zM5 1h4v1h-4zM4 2h6v1h-6zM3 3h1v1h-1zM5 3h6v1h-6zM2 4h1v1h-1zM6 4h4v1h-4zM1 5h1v1h-1zM7 5h2v1h-2zM0 6h1v1h-1zM6 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM2 8h3v1h-3zM0 10h12v1h-12z", "crop": "M2 0h1v1h-1zM2 1h1v1h-1zM0 2h10v1h-10zM2 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM2 8h10v1h-10zM9 9h1v1h-1zM9 10h1v1h-1z", "rotate": "M4 0h4v1h-4zM10 0h1v1h-1zM2 1h2v1h-2zM8 1h3v1h-3zM1 2h1v1h-1zM8 2h3v1h-3zM1 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM2 9h2v1h-2zM8 9h2v1h-2zM4 10h4v1h-4z", "drop": "M5 0h2v1h-2zM5 1h2v1h-2zM4 2h4v1h-4zM4 3h4v1h-4zM3 4h6v1h-6zM2 5h8v1h-8zM2 6h8v1h-8zM1 7h7v1h-7zM9 7h2v1h-2zM1 8h6v1h-6zM9 8h2v1h-2zM2 9h8v1h-8zM3 10h6v1h-6z", "grid": "M0 0h5v1h-5zM6 0h5v1h-5zM0 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM0 4h5v1h-5zM6 4h5v1h-5zM0 6h5v1h-5zM6 6h5v1h-5zM0 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM6 9h1v1h-1zM10 9h1v1h-1zM0 10h5v1h-5zM6 10h5v1h-5z", "block": "M0 0h7v1h-7zM0 1h1v1h-1zM6 1h2v1h-2zM0 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM6 3h4v1h-4zM0 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM2 5h6v1h-6zM9 5h1v1h-1zM0 6h1v1h-1zM2 6h6v1h-6zM9 6h1v1h-1zM0 7h1v1h-1zM2 7h6v1h-6zM9 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM2 9h4v1h-4zM9 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h10v1h-10z", "pen": "M9 0h2v1h-2zM8 1h4v1h-4zM7 2h1v1h-1zM9 2h2v1h-2zM6 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM1 8h3v1h-3zM1 9h2v1h-2zM0 11h12v1h-12z", "trash": "M4 0h4v1h-4zM0 1h12v1h-12zM1 3h10v1h-10zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM1 9h9v1h-9z", "zip": "M0 0h7v1h-7zM0 1h1v1h-1zM3 1h2v1h-2zM6 1h2v1h-2zM0 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM3 3h2v1h-2zM6 3h4v1h-4zM0 4h1v1h-1zM4 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM3 5h2v1h-2zM9 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM3 7h3v1h-3zM9 7h1v1h-1zM0 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM3 9h3v1h-3zM9 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h10v1h-10z"};
+  // íconos en pixel art (en vez de emojis de colores) — ver brand/tarito/ para la mascota
   const TYPE_ICON = {
     'img-compress':'img','img-convert':'swap','img-pdf':'pdf','vid-compress':'film','aud-compress':'music',
     'pdf-text':'text','cobalt-dl':'down','qr-gen':'qr','case-conv':'text','word-count':'count',
     'timer-combo':'clock','img-resize':'resize','meta-remove':'eraser','bg-remove':'crop',
     'pdf-merge':'merge','pdf-split':'split','pdf-compress':'zip','pdf-to-jpg':'img','pdf-rotate':'rotate',
     'pdf-delete-p':'trash','pwd-gen':'key','text-diff':'diff','unit-conv':'ruler','img-crop':'crop',
-    'img-rotate':'rotate','pdf-pagenum':'hash','img-watermark':'drop','img-heic':'phone',
+    'img-rotate':'rotate','pdf-pagenum':'count','img-watermark':'drop','img-heic':'phone',
     'img-collage':'grid','pdf-redact':'block','pdf-fill-sign':'pen','img-ocr':'scan',
   };
   function iconHtml(tool) {
-    const p = ICON_PATHS[TYPE_ICON[tool.type]];
-    if (!p) return escHtml(tool.icon);
-    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${p}</svg>`;
-  }
-
-  // "para arrancar": las que más resuelven el día a día. El resto queda a un toque
-  // (y en el HTML igual, para que Google siga encontrando cada link).
-  const STARTER_IDS = ['c3', 'b1', 'g12', 'c1', 'g5', 'b11'];
-  let showAll = false;
-  function toggleAll() {
-    showAll = !showAll;
-    Audio.click();
-    renderGrid();
-    if (showAll) {
-      const first = document.querySelector('#tools-all .card');
-      if (first) first.focus();
-    }
-  }
-
-  function makeCard(tool, s) {
-    // las herramientas con URL propia (slug, ver objetivo SEO de PRINCIPIOS.md) se
-    // vuelven un <a href="/slug"> real en vez de <article>: así Google puede
-    // descubrir y rastrear el link igual que cualquier otra página, no solo un
-    // onclick en JS que un crawler no sigue. El click normal sigue abriendo el
-    // modal sin recargar (preventDefault); un click con el medio/ctrl, o un bot
-    // leyendo el href, llega a la URL directa gracias al _redirects + deep link.
-    const card = document.createElement(tool.slug ? 'a' : 'article');
-    card.className = 'card' + (tool.soon ? ' card--soon' : '');
-    card.dataset.cat = tool.cat;
-    card.setAttribute('role', 'listitem');
-    card.setAttribute('tabindex', '0');
-    if (tool.slug) card.href = '/' + tool.slug;
-    card.innerHTML =
-      // la categoría no se ve, pero la usan las misiones ("usar 3 categorías")
-      `<span class="card__cat" hidden>${escHtml(tool.cat)}</span>` +
-      `<span class="card__icon" aria-hidden="true">${iconHtml(tool)}</span>` +
-      `<span class="card__name">${escHtml(tool.name)}` +
-        (tool.soon ? ` <span class="card__badge">${escHtml(s.soon)}</span>` : '') +
-        (tool.isNew && !tool.soon ? ` <span class="card__badge">nuevo</span>` : '') +
-      `</span>` +
-      `<span class="card__desc">${escHtml(tool.desc)}</span>` +
-      `<span class="card__go" aria-hidden="true">›</span>`;
-    card.onclick = e => { e.preventDefault(); openTool(tool); };
-    // un <a> ya dispara "click" solo con Enter (comportamiento nativo del navegador,
-    // que cae en el onclick de arriba) — a mano hace falta manejar Enter solo para
-    // el <article> sin href, y Espacio para los dos casos (ninguno lo hace solo).
-    card.addEventListener('keydown', e => {
-      if (e.key === ' ' || (e.key === 'Enter' && card.tagName !== 'A')) {
-        e.preventDefault(); openTool(tool);
-      }
-    });
-    return card;
-  }
-
-  function makeSection(titleText, tools, s, extraClass) {
-    const section = document.createElement('section');
-    section.className = 'tool-group' + (extraClass ? ' ' + extraClass : '');
-    const title = document.createElement('h2');
-    title.className = 'section-title';
-    title.textContent = String(titleText).replace(/^[^\p{L}\p{N}]+/u, ''); // sin el emoji de la categoría
-    section.appendChild(title);
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    tools.forEach(tool => grid.appendChild(makeCard(tool, s)));
-    section.appendChild(grid);
-    return section;
+    const d = PIXEL_ICONS[TYPE_ICON[tool.type]];
+    if (!d) return escHtml(tool.icon);
+    return `<svg class="px-icon" viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="currentColor" focusable="false"><path d="${d}"/></svg>`;
   }
 
   function renderGrid() {
-    const q = currentSearch.trim().toLowerCase();
+    const q = currentSearch.toLowerCase();
     const container = document.getElementById('tools-container');
     const s = I18n.get();
-    const tools = allTools();
     const fragment = document.createDocumentFragment();
-    const cats = [...new Set(tools.map(t => t.cat))];
-    const home = currentCat === 'all' && !q; // portada sin filtros: "para arrancar" + el resto a un toque
+    const cats = [...new Set(allTools().map(t => t.cat))];
+    let _cardStaggerIdx = 0;
     let anyMatch = false;
 
-    if (home) {
-      const starters = STARTER_IDS.map(id => tools.find(t => t.id === id)).filter(Boolean);
-      if (starters.length) {
-        const sec = makeSection('para arrancar', starters, s, 'tool-group--starter');
-        const more = document.createElement('button');
-        more.type = 'button';
-        more.className = 'show-all';
-        more.setAttribute('aria-expanded', String(showAll));
-        more.setAttribute('aria-controls', 'tools-all');
-        more.textContent = showAll ? 'ocultar el resto ↑' : `ver las ${tools.length} herramientas →`;
-        more.onclick = toggleAll;
-        sec.appendChild(more);
-        fragment.appendChild(sec);
-      }
-    }
-
-    const all = document.createElement('div');
-    all.id = 'tools-all';
-    if (home && !showAll) all.hidden = true;
     cats.forEach(cat => {
-      const filtered = tools.filter(t =>
+      const filtered = allTools().filter(t =>
         (currentCat === 'all' || t.cat === currentCat) &&
         t.cat === cat &&
         (!q || (t.name + t.desc).toLowerCase().includes(q))
       );
       if (!filtered.length) return;
       anyMatch = true;
-      all.appendChild(makeSection(s.catNames[cat] || cat, filtered, s));
+
+      const section = document.createElement('div');
+      const title = document.createElement('p');
+      title.className = 'section-title';
+      title.textContent = String(s.catNames[cat] || cat).replace(/^[^\p{L}\p{N}]+/u, ''); // sin emoji
+      section.appendChild(title);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+
+      filtered.forEach(tool => {
+        // las herramientas con URL propia (slug, ver objetivo SEO de PRINCIPIOS.md) se
+        // vuelven un <a href="/slug"> real en vez de <article>: así Google puede
+        // descubrir y rastrear el link igual que cualquier otra página, no solo un
+        // onclick en JS que un crawler no sigue. El click normal sigue abriendo el
+        // modal sin recargar (preventDefault); un click con el medio/ctrl, o un bot
+        // leyendo el href, llega a la URL directa gracias al _redirects + deep link.
+        const card = document.createElement(tool.slug ? 'a' : 'article');
+        card.className = 'card' + (tool.soon ? ' card--soon' : '');
+        card.style.setProperty('--i', _cardStaggerIdx++);
+        card.dataset.cat = tool.cat;
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', tool.name);
+        if (tool.slug) card.href = '/' + tool.slug;
+        card.innerHTML =
+          // la categoría no se ve, pero la usan las misiones ("usar 3 categorías")
+          `<span class="card__cat" hidden>${escHtml(tool.cat)}</span>` +
+          `<div class="card__icon" aria-hidden="true">${iconHtml(tool)}</div>` +
+          `<div class="card__name">${escHtml(tool.name)}` +
+            (tool.soon ? ` <span class="card__badge">${escHtml(s.soon)}</span>` : '') +
+            (tool.isNew && !tool.soon ? ` <span class="card__badge">nuevo</span>` : '') +
+          `</div>` +
+          `<div class="card__desc">${escHtml(tool.desc)}</div>`;
+        card.onclick = e => { e.preventDefault(); openTool(tool); };
+        // un <a> ya dispara "click" solo con Enter (comportamiento nativo del navegador,
+        // que cae en el onclick de arriba) — a mano hace falta manejar Enter solo para
+        // el <article> sin href, y Espacio para los dos casos (ninguno lo hace solo).
+        card.addEventListener('keydown', e => {
+          if (e.key === ' ' || (e.key === 'Enter' && card.tagName !== 'A')) {
+            e.preventDefault(); openTool(tool);
+          }
+        });
+        grid.appendChild(card);
+      });
+
+      section.appendChild(grid);
+      fragment.appendChild(section);
     });
-    fragment.appendChild(all);
 
     container.innerHTML = '';
     if (!anyMatch) {
@@ -779,25 +706,18 @@ const Tools = (() => {
       empty.innerHTML =
         `<img class="empty-state__tarito" src="/brand/tarito/sorprendido.svg" alt="" width="64" height="68">` +
         `<p class="empty-state__title">No encontramos ninguna herramienta con "${escHtml(currentSearch)}"</p>` +
-        `<p class="empty-state__sub">Probá con otra palabra, o volvé a ver todas.</p>` +
+        `<p class="empty-state__sub">Probá con otro término, o volvé a ver todo el catálogo.</p>` +
         `<button type="button" class="btn btn--sec">Limpiar búsqueda</button>`;
       empty.querySelector('button').onclick = () => {
         document.getElementById('search').value = '';
         currentSearch = '';
         currentCat = 'all';
-        document.querySelectorAll('.tab').forEach(t => {
-          const on = t.textContent === s.tabs[0];
-          t.classList.toggle('active', on);
-          t.setAttribute('aria-pressed', String(on));
-        });
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === s.tabs[0]));
         renderGrid();
-        document.getElementById('search').focus();
       };
       container.appendChild(empty);
-      if (typeof Tarito !== 'undefined') Tarito.mood('sorprendido');
       return;
     }
-    if (typeof Tarito !== 'undefined') Tarito.idle();
     container.appendChild(fragment);
   }
 
@@ -820,11 +740,12 @@ const Tools = (() => {
     params = params || new URLSearchParams();
     _saveCurrentState(); // guarda el estado de la herramienta que se está reemplazando, si aplica
     Audio.click();
-    document.getElementById('modal-title').textContent = tool.icon + ' ' + tool.name;
+    (function(){ const mt = document.getElementById('modal-title'); mt.textContent = tool.name; mt.insertAdjacentHTML('afterbegin', iconHtml(tool) + ' '); })();
     UI.setToolMeta(tool);
     const badge = document.getElementById('modal-privacy-badge');
     if (badge) badge.style.display = SERVER_SIDE_TYPES.has(tool.type) ? 'none' : 'flex';
-    if (typeof Tarito !== 'undefined') Tarito.modalMood('lentes');
+    const mt = document.getElementById('modal-tarito');
+    if (mt) mt.src = '/brand/tarito/lentes.svg';
     const remembered = REMEMBER_TYPES.has(tool.type) ? _memory.get(tool.id) : null;
     if (remembered) {
       document.getElementById('modal-body').innerHTML = remembered.html;
@@ -886,7 +807,7 @@ const Tools = (() => {
     return _handleRetired(t => t.slug === slug);
   }
 
-  return { filter, filterCat, renderTabs, renderGrid, allTools, openTool, openToolById, openToolBySlug, _onToolModalClosed };
+  return { iconHtml, filter, filterCat, renderTabs, renderGrid, allTools, openTool, openToolById, openToolBySlug, _onToolModalClosed };
 })();
 
 /* ═══════════════════════════════════════════════
@@ -8859,7 +8780,7 @@ const NowPlaying = (() => {
 
   function applyVolume() {
     audio.volume = muted ? 0 : volume;
-    if (muteBtn) muteBtn.textContent = muted || volume === 0 ? '🔇' : volume < 0.5 ? '🔉' : '🔊';
+    if (muteBtn) muteBtn.textContent = muted || volume === 0 ? '×' : volume < 0.5 ? '♪' : '♫';
     if (volSlider) volSlider.value = Math.round(volume * 100);
   }
 
@@ -8916,6 +8837,7 @@ const NowPlaying = (() => {
    module) y partículas de texto, sin assets externos.
 ═══════════════════════════════════════════════ */
 const Easter = (() => {
+  const TARITO_FACES = ['lentes', 'sonrie', 'mira-izq', 'mira-der', 'sorprendido', 'enojado', 'durmiendo', 'compu'];
   const SPARK_EMOJI = ['✦', '★', '✶', '✧', '·'];
   const CONFETTI_EMOJI = ['✦', '★', '✧', '♥', '♪'];
   const ACCENTS = ['var(--accent)', 'var(--accent2)', 'var(--accent3)'];
@@ -8969,8 +8891,9 @@ const Easter = (() => {
   /* ── Tarito (la mascota, abajo de la columna de extras): le cambia la cara ── */
   let faceIdx = 0, faceClicks = 0;
   function onFaceClick(btn) {
-    faceIdx = (faceIdx + 1) % Tarito.FACES.length;
-    Tarito.mood(Tarito.FACES[faceIdx], true);
+    faceIdx = (faceIdx + 1) % TARITO_FACES.length;
+    const img = btn.querySelector('.tarito__img');
+    if (img) img.src = '/brand/tarito/' + TARITO_FACES[faceIdx] + '.svg';
     bounce(btn.querySelector('.tarito__img') || btn);
     Audio.blip();
     faceClicks++;
@@ -9616,7 +9539,9 @@ const Recent = (() => {
       btn.className = 'recent-item';
       btn.onclick = () => Tools.openToolById(t.id);
       const icon = document.createElement('span');
-      icon.textContent = t.icon;
+      icon.className = 'recent-item__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = Tools.iconHtml(t);
       const name = document.createElement('span');
       name.textContent = t.name;
       btn.appendChild(icon);
@@ -9771,88 +9696,27 @@ const FocusMode = (() => {
 
 
 /* ═══════════════════════════════════════════════
-   TARITO HACKER (rediseño 2026-12-23)
-   Una sola aparición por pantalla: en el rincón de taro de la portada y, cuando
-   hay una herramienta abierta, chiquito en el sello de privacidad del modal.
-   Cambia de cara según lo que pasa, sin animarse solo.
+   TARITO HACKER en el modal (rediseño 2026-12-23): con la compu mientras procesa,
+   contento cuando hay descarga, enojado si algo falla. De madrugada, el del
+   costado duerme. Y "/" enfoca el buscador (sin anunciarlo, como en todos lados).
 ═══════════════════════════════════════════════ */
-var Tarito = (() => { // var (no const): renderGrid lo consulta antes de llegar acá
-  const FACES = ['lentes', 'sonrie', 'mira-izq', 'mira-der', 'sorprendido', 'enojado', 'durmiendo', 'compu'];
-  const FRASES = {
-    lentes: 'tarito vigila que nada se suba a ningún lado.',
-    sonrie: '¡listo!',
-    'mira-izq': '¿qué buscamos?',
-    'mira-der': 'mmm…',
-    sorprendido: 'uh, eso no lo tengo.',
-    enojado: 'algo salió mal. probá de nuevo.',
-    durmiendo: 'zzz… es tarde, eh.',
-    compu: 'procesando en tu navegador…',
-  };
-  const src = f => '/brand/tarito/' + f + '.svg';
+(() => {
+  const set = f => { const i = document.getElementById('modal-tarito'); if (i && !i.src.endsWith('/' + f + '.svg')) i.src = '/brand/tarito/' + f + '.svg'; };
+  document.addEventListener('change', e => {
+    if (e.target && e.target.type === 'file' && e.target.closest('#tool-modal') && e.target.files && e.target.files.length) set('compu');
+  }, true);
+  const body = document.getElementById('modal-body');
+  if (body) new MutationObserver(() => {
+    if (body.querySelector('.is-error')) set('enojado');
+    else if (body.querySelector('.dl-link')) set('sonrie');
+  }).observe(body, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
   const h = new Date().getHours();
-  const base = (h >= 0 && h < 5) ? 'durmiendo' : 'lentes';
-
-  function mood(face, withFrase) {
-    const img = document.getElementById('tarito-img');
-    if (img && img.getAttribute('src') !== src(face)) img.src = src(face);
-    const frase = document.getElementById('tarito-frase');
-    if (frase && (withFrase || face === base || face === 'sorprendido')) frase.textContent = FRASES[face] || '';
-  }
-  function modalMood(face) {
-    const img = document.getElementById('modal-tarito');
-    if (img && img.getAttribute('src') !== src(face)) img.src = src(face);
-  }
-  function reset() { mood(base, true); }
-  // vuelve a la cara de reposo: mirando al buscador si está ahí, si no la de siempre
-  function idle() {
+  if (h >= 0 && h < 5) { const t = document.getElementById('tarito-img'); if (t) t.src = '/brand/tarito/durmiendo.svg'; }
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.querySelector('.modal-bg.open')) return;
     const q = document.getElementById('search');
-    if (q && document.activeElement === q && !q.value) mood('mira-izq');
-    else reset();
-  }
-
-  function init() {
-    reset();
-    const search = document.getElementById('search');
-    if (search) {
-      // en compu el rincón está a la derecha del buscador, así que mira para ese lado
-      search.addEventListener('focus', () => { if (!search.value) mood('mira-izq'); });
-      search.addEventListener('blur', () => { if (!search.value) reset(); });
-    }
-    // dentro de una herramienta: con la compu mientras procesa, contento cuando hay descarga
-    document.addEventListener('change', e => {
-      if (e.target && e.target.type === 'file' && e.target.closest('#tool-modal') && e.target.files && e.target.files.length) modalMood('compu');
-    }, true);
-    const body = document.getElementById('modal-body');
-    if (body) new MutationObserver(() => {
-      if (body.querySelector('.is-error')) modalMood('enojado');
-      else if (body.querySelector('.dl-link, a[download]')) modalMood('sonrie');
-    }).observe(body, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-
-  return { FACES, mood, modalMood, reset, idle };
-})();
-
-/* menú "⋯" del encabezado: ideas y donar (en celu), ir a una herramienta, modo foco */
-var MoreMenu = (() => {
-  const btn = document.getElementById('more-btn');
-  const menu = document.getElementById('more-menu');
-  function open() {
-    if (!menu) return;
-    menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
-    const first = [...menu.querySelectorAll('.more__item')].find(el => el.offsetParent !== null);
-    if (first) first.focus();
-  }
-  function close(returnFocus) {
-    if (!menu || menu.hidden) return;
-    menu.hidden = true; btn.setAttribute('aria-expanded', 'false');
-    if (returnFocus) btn.focus();
-  }
-  if (btn && menu) {
-    btn.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close(); });
-    document.addEventListener('click', e => { if (!e.target.closest('.more')) close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) close(true); });
-  }
-  return { open, close: () => close(false) };
+    if (q) { e.preventDefault(); q.focus(); }
+  });
 })();
