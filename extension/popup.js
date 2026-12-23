@@ -1,4 +1,4 @@
-// La app completa de Taro's Tools (51 herramientas) vive en tarotools.netlify.app — abrirla
+// La app completa de Taro's Tools (32 herramientas) vive en tarotools.netlify.app — abrirla
 // es simplemente navegar ahí, con el mismo deep-link #<id> que ya usa el sitio para enlazar
 // directo a una herramienta. (Se intentó empaquetar el sitio completo offline dentro de la
 // extensión, pero el sitio usa atributos onclick="..."/onchange="..." en cientos de lugares,
@@ -19,11 +19,11 @@ const QUICK_TOOLS = [
   { id: 'c1',  icon: '🔗', name: 'Combinar PDFs' },
   { id: 'b6',  icon: '📄', name: 'PDF a texto' },
   { id: 'b12', icon: '◼️', name: 'Generador QR' },
-  { id: 'b13', icon: '🎨', name: 'Colores' },
-  { id: 'b16', icon: '💾', name: 'Base64' },
-  { id: 'd2',  icon: '{ }', name: 'JSON' },
+  { id: 'b3',  icon: '📋', name: 'Imágenes a PDF' },
+  { id: 'g11', icon: '✍️', name: 'Firmar PDF' },
+  { id: 'g12', icon: '📷', name: 'Escanear texto' },
   { id: 'd4',  icon: '🧮', name: 'Unidades' },
-  { id: 'b9',  icon: '🌐', name: 'Traductor IA' },
+  { id: 'c2',  icon: '✂️', name: 'Dividir PDF' },
 ];
 
 function toast(msg) {
