@@ -8,9 +8,6 @@
 # service worker viejo (no sigue redirects para eso) y esa gente quedaría para
 # siempre viendo la copia guardada. Los avances de deploy (deploy-preview-N--…)
 # y main--tarotools.netlify.app no entran en estas reglas.
-# PRUEBA TEMPORAL (se borra antes de mergear)
-https://deploy-preview-21--tarotools.netlify.app/sw.js  /sw-retirar.js  200!
-https://deploy-preview-21--tarotools.netlify.app/*      https://tarotools.is-a.dev/:splat  301!
 https://tarotools.netlify.app/sw.js  /sw-retirar.js  200!
 https://tarotools.netlify.app/*      https://tarotools.is-a.dev/:splat  301!
 
