@@ -66,8 +66,8 @@ alineadas con el principio 5:**
    > Actualización 2026-11-18: a pedido explícito del usuario tras comparar con PineTools
    > (`competencia/pinetools-vs-tarotools-2026-11-13.md`), esto se amplió de 10 a **todas** las
    > herramientas del catálogo que tienen contenido propio real (quedan afuera los enlaces
-   > externos de la categoría "Descubrí" y `cobalt-dl` mientras esté en "próximamente", porque no
-   > tienen página propia que indexar). El mecanismo (`slug` en `TOOL_DEFS`, routing genérico,
+   > externos de la categoría "Descubrí", porque no tienen página propia que indexar; `cobalt-dl`
+   > tiene la suya, `/descargar-videos`, desde el 2026-12-23, cuando dejó de estar en "próximamente"). El mecanismo (`slug` en `TOOL_DEFS`, routing genérico,
    > `_redirects`, `sitemap.xml`) ya es el mismo para las 10 originales y para el resto — no hace
    > falta volver a tocar esta meta si se suma una herramienta nueva, solo agregarle su `slug`.
 
