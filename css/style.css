@@ -541,6 +541,7 @@ header {
   color:var(--on-accent); margin:0 0 1rem;
   position:absolute; top:0; left:.7rem; right:3.2rem; height:44px;
   display:flex; align-items:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+.modal__title .px-icon { width:14px; height:14px; flex:none; margin-right:.5rem; }
 }
 .modal > *:not(.modal__title):not(.modal__close):first-child { margin-top:0; }
 

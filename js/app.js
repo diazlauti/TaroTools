@@ -461,7 +461,7 @@ const UI = (() => {
   // link (#id o /slug) muestre una preview real en redes y no siempre la misma
   // genérica, y para que Google indexe cada /slug como su propia página.
   function setToolMeta(tool) {
-    const title = `${tool.icon} ${tool.name} — Taro's Tools`;
+    const title = `${tool.name} — Taro's Tools`;
     document.title = title;
     if (_descMeta && tool.desc) _descMeta.content = tool.desc;
     if (_ogTitle) _ogTitle.content = title;
@@ -740,7 +740,7 @@ const Tools = (() => {
     params = params || new URLSearchParams();
     _saveCurrentState(); // guarda el estado de la herramienta que se está reemplazando, si aplica
     Audio.click();
-    document.getElementById('modal-title').textContent = tool.icon + ' ' + tool.name;
+    (function(){ const mt = document.getElementById('modal-title'); mt.textContent = tool.name; mt.insertAdjacentHTML('afterbegin', iconHtml(tool) + ' '); })();
     UI.setToolMeta(tool);
     const badge = document.getElementById('modal-privacy-badge');
     if (badge) badge.style.display = SERVER_SIDE_TYPES.has(tool.type) ? 'none' : 'flex';
