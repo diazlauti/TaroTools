@@ -807,6 +807,7 @@ const Tools = (() => {
         if (preset) ToolFn.liveQR();
       }
     }
+    if (tool.type === 'timer-combo') ToolFn.timerSyncUI();
     if (tool.type === 'pwd-gen' && !remembered) ToolFn.pwdGenerate();
     if (tool.type === 'unit-conv' && !remembered) ToolFn.unitCatChange();
     if (tool.type === 'aud-compress' && !remembered) ToolFn.acSetLevel();
@@ -3858,6 +3859,21 @@ const ToolFn = (() => {
   function _updateTimerDisplay() {
     const d = document.getElementById('timer-display');
     if (d) d.textContent = _msToStr(timerMs);
+  }
+
+  // Al cerrar la herramienta el cronómetro y el temporizador siguen corriendo,
+  // pero al volver a abrirla se armaba de cero: decía "Iniciar" con el tiempo
+  // andando (y tocarlo lo pausaba) y abría en la pestaña equivocada. Esto
+  // deja los botones y la pestaña como estaban.
+  function timerSyncUI() {
+    _updateTimerDisplay();
+    const tb = document.getElementById('timer-start'), lap = document.getElementById('timer-lap');
+    if (tb && timerRunning) { tb.textContent = 'Detener'; tb.style.background = 'var(--accent2)'; if (lap) lap.disabled = false; }
+    else if (tb && timerMs > 0) { tb.textContent = 'Continuar'; }
+    _ctUpdateDisplay();
+    const cb = document.getElementById('ct-start');
+    if (cb && ctRunning) cb.textContent = 'Pausar';
+    if (ctRunning || (!timerRunning && ctMs !== ctTotalMs)) timerComboTab('ct');
   }
 
   // ── uuid ──
@@ -8296,7 +8312,7 @@ const ToolFn = (() => {
   }
 
   return {
-    retryLast,
+    retryLast, timerSyncUI,
     previewImg, onQualityChange, compressImg, icApplyTarget,
     previewConvertFiles, convertImg,
     previewPdfFiles, imgToPdf,
