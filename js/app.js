@@ -417,8 +417,8 @@ const I18n = (() => {
     document.getElementById('tagline').textContent = s.tagline;
     document.getElementById('search').placeholder = s.search;
     document.getElementById('don-lbl').textContent = s.donBtn;
-    const m = s.mq + '     ';
-    document.getElementById('mq').textContent = m + m;
+    const mq = document.getElementById('mq'); // la cinta de arriba se sacó en el rediseño 2026-12-23
+    if (mq) { const m = s.mq + '     '; mq.textContent = m + m; }
     Tools.renderTabs();
     Tools.renderGrid();
     if (Admin.isUnlocked() && document.getElementById('admin-modal').classList.contains('open')) {
@@ -437,7 +437,21 @@ const I18n = (() => {
    UI MODULE
 ═══════════════════════════════════════════════ */
 const UI = (() => {
+  // tema: el que eligió la persona (guardado) o, si nunca eligió, el del sistema
   let theme = 'dark';
+  try {
+    const saved = localStorage.getItem('tt_theme');
+    if (saved === 'light' || saved === 'dark') theme = saved;
+    else if (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
+  } catch (e) {}
+  function _applyTheme() {
+    document.body.classList.toggle('light', theme === 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = theme === 'dark' ? '☀' : '☾';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === 'dark' ? '#0c0d14' : '#efecf7';
+  }
+  _applyTheme();
   const _defaultTitle = document.title;
   const _descMeta = document.querySelector('meta[name="description"]');
   const _defaultDesc = _descMeta ? _descMeta.content : '';
@@ -484,9 +498,9 @@ const UI = (() => {
   function toggleTheme() {
     Audio.click();
     theme = theme === 'dark' ? 'light' : 'dark';
-    document.body.classList.toggle('light', theme === 'light');
+    try { localStorage.setItem('tt_theme', theme); } catch (e) {}
+    _applyTheme();
     const btn = document.getElementById('theme-btn');
-    btn.textContent = theme === 'dark' ? '☀' : '☾';
     btn.classList.remove('spin-once');
     void btn.offsetWidth; // reinicia la animación si se clickea rápido varias veces
     btn.classList.add('spin-once');
@@ -586,8 +600,9 @@ const Tools = (() => {
   function filterCat(cat, el) {
     Audio.click();
     currentCat = cat;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-pressed', 'false'); });
     el.classList.add('active');
+    el.setAttribute('aria-pressed', 'true');
     renderGrid();
   }
 
@@ -600,74 +615,161 @@ const Tools = (() => {
   function renderTabs() {
     const s = I18n.get();
     document.getElementById('tabs-container').innerHTML = s.catKeys.map((c, i) =>
-      `<button class="tab${currentCat === c ? ' active' : ''}" onclick="Tools.filterCat('${c}',this)" role="tab" aria-selected="${currentCat === c}">${s.tabs[i]}</button>`
+      `<button type="button" class="tab${currentCat === c ? ' active' : ''}" onclick="Tools.filterCat('${c}',this)" aria-pressed="${currentCat === c}">${s.tabs[i]}</button>`
     ).join('');
   }
 
+  // íconos de línea (en vez de emojis de colores) para la lista de la portada;
+  // si una herramienta no tiene, se usa su emoji de siempre
+  const ICON_PATHS = {
+    pdf:'<path d="M14 3H7v18h12V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    img:'<rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 10h8M8 14h5"/>',
+    merge:'<path d="M8 3v6a4 4 0 0 0 4 4 4 4 0 0 1 4 4v4M16 3v6a4 4 0 0 1-4 4"/>',
+    split:'<path d="M12 3v7M12 10l-6 6v5M12 10l6 6v5"/>',
+    phone:'<rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/>',
+    down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
+    film:'<rect x="3" y="5" width="18" height="14"/><path d="M10 9l5 3-5 3z"/>',
+    music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+    text:'<path d="M5 6h14M12 6v13M8 19h8"/>',
+    count:'<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+    diff:'<path d="M5 4v16M19 4v16M9 8h6M9 16h6M12 13v6"/>',
+    qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>',
+    clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
+    key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+    ruler:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+    resize:'<path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/>',
+    eraser:'<path d="M4 20h16M7 16l9-12 5 4-9 12H7z"/>',
+    crop:'<path d="M6 2v16h16M2 6h16v16"/>',
+    rotate:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+    drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    grid:'<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
+    hash:'<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/>',
+    block:'<path d="M14 3H7v18h12V8z"/><path d="M9 11h8v4H9z"/>',
+    pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 20h6"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    zip:'<path d="M14 3H7v18h12V8z"/><path d="M14 3v5h5M10 9v8"/>',
+    bin:'<path d="M5 5l14 14M19 5L5 19"/>',
+  };
+  const TYPE_ICON = {
+    'img-compress':'img','img-convert':'swap','img-pdf':'pdf','vid-compress':'film','aud-compress':'music',
+    'pdf-text':'text','cobalt-dl':'down','qr-gen':'qr','case-conv':'text','word-count':'count',
+    'timer-combo':'clock','img-resize':'resize','meta-remove':'eraser','bg-remove':'crop',
+    'pdf-merge':'merge','pdf-split':'split','pdf-compress':'zip','pdf-to-jpg':'img','pdf-rotate':'rotate',
+    'pdf-delete-p':'trash','pwd-gen':'key','text-diff':'diff','unit-conv':'ruler','img-crop':'crop',
+    'img-rotate':'rotate','pdf-pagenum':'hash','img-watermark':'drop','img-heic':'phone',
+    'img-collage':'grid','pdf-redact':'block','pdf-fill-sign':'pen','img-ocr':'scan',
+  };
+  function iconHtml(tool) {
+    const p = ICON_PATHS[TYPE_ICON[tool.type]];
+    if (!p) return escHtml(tool.icon);
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${p}</svg>`;
+  }
+
+  // "para arrancar": las que más resuelven el día a día. El resto queda a un toque
+  // (y en el HTML igual, para que Google siga encontrando cada link).
+  const STARTER_IDS = ['c3', 'b1', 'g12', 'c1', 'g5', 'b11'];
+  let showAll = false;
+  function toggleAll() {
+    showAll = !showAll;
+    Audio.click();
+    renderGrid();
+    if (showAll) {
+      const first = document.querySelector('#tools-all .card');
+      if (first) first.focus();
+    }
+  }
+
+  function makeCard(tool, s) {
+    // las herramientas con URL propia (slug, ver objetivo SEO de PRINCIPIOS.md) se
+    // vuelven un <a href="/slug"> real en vez de <article>: así Google puede
+    // descubrir y rastrear el link igual que cualquier otra página, no solo un
+    // onclick en JS que un crawler no sigue. El click normal sigue abriendo el
+    // modal sin recargar (preventDefault); un click con el medio/ctrl, o un bot
+    // leyendo el href, llega a la URL directa gracias al _redirects + deep link.
+    const card = document.createElement(tool.slug ? 'a' : 'article');
+    card.className = 'card' + (tool.soon ? ' card--soon' : '');
+    card.dataset.cat = tool.cat;
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('tabindex', '0');
+    if (tool.slug) card.href = '/' + tool.slug;
+    card.innerHTML =
+      // la categoría no se ve, pero la usan las misiones ("usar 3 categorías")
+      `<span class="card__cat" hidden>${escHtml(tool.cat)}</span>` +
+      `<span class="card__icon" aria-hidden="true">${iconHtml(tool)}</span>` +
+      `<span class="card__name">${escHtml(tool.name)}` +
+        (tool.soon ? ` <span class="card__badge">${escHtml(s.soon)}</span>` : '') +
+        (tool.isNew && !tool.soon ? ` <span class="card__badge">nuevo</span>` : '') +
+      `</span>` +
+      `<span class="card__desc">${escHtml(tool.desc)}</span>` +
+      `<span class="card__go" aria-hidden="true">›</span>`;
+    card.onclick = e => { e.preventDefault(); openTool(tool); };
+    // un <a> ya dispara "click" solo con Enter (comportamiento nativo del navegador,
+    // que cae en el onclick de arriba) — a mano hace falta manejar Enter solo para
+    // el <article> sin href, y Espacio para los dos casos (ninguno lo hace solo).
+    card.addEventListener('keydown', e => {
+      if (e.key === ' ' || (e.key === 'Enter' && card.tagName !== 'A')) {
+        e.preventDefault(); openTool(tool);
+      }
+    });
+    return card;
+  }
+
+  function makeSection(titleText, tools, s, extraClass) {
+    const section = document.createElement('section');
+    section.className = 'tool-group' + (extraClass ? ' ' + extraClass : '');
+    const title = document.createElement('h2');
+    title.className = 'section-title';
+    title.textContent = titleText;
+    section.appendChild(title);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    tools.forEach(tool => grid.appendChild(makeCard(tool, s)));
+    section.appendChild(grid);
+    return section;
+  }
+
   function renderGrid() {
-    const q = currentSearch.toLowerCase();
+    const q = currentSearch.trim().toLowerCase();
     const container = document.getElementById('tools-container');
     const s = I18n.get();
+    const tools = allTools();
     const fragment = document.createDocumentFragment();
-    const cats = [...new Set(allTools().map(t => t.cat))];
-    let _cardStaggerIdx = 0;
+    const cats = [...new Set(tools.map(t => t.cat))];
+    const home = currentCat === 'all' && !q; // portada sin filtros: "para arrancar" + el resto a un toque
     let anyMatch = false;
 
+    if (home) {
+      const starters = STARTER_IDS.map(id => tools.find(t => t.id === id)).filter(Boolean);
+      if (starters.length) {
+        const sec = makeSection('para arrancar', starters, s, 'tool-group--starter');
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'show-all';
+        more.setAttribute('aria-expanded', String(showAll));
+        more.setAttribute('aria-controls', 'tools-all');
+        more.textContent = showAll ? 'ocultar el resto ↑' : `ver las ${tools.length} herramientas →`;
+        more.onclick = toggleAll;
+        sec.appendChild(more);
+        fragment.appendChild(sec);
+      }
+    }
+
+    const all = document.createElement('div');
+    all.id = 'tools-all';
+    if (home && !showAll) all.hidden = true;
     cats.forEach(cat => {
-      const filtered = allTools().filter(t =>
+      const filtered = tools.filter(t =>
         (currentCat === 'all' || t.cat === currentCat) &&
         t.cat === cat &&
         (!q || (t.name + t.desc).toLowerCase().includes(q))
       );
       if (!filtered.length) return;
       anyMatch = true;
-
-      const section = document.createElement('div');
-      const title = document.createElement('p');
-      title.className = 'section-title';
-      title.textContent = s.catNames[cat] || cat;
-      section.appendChild(title);
-
-      const grid = document.createElement('div');
-      grid.className = 'grid';
-
-      filtered.forEach(tool => {
-        // las herramientas con URL propia (slug, ver objetivo SEO de PRINCIPIOS.md) se
-        // vuelven un <a href="/slug"> real en vez de <article>: así Google puede
-        // descubrir y rastrear el link igual que cualquier otra página, no solo un
-        // onclick en JS que un crawler no sigue. El click normal sigue abriendo el
-        // modal sin recargar (preventDefault); un click con el medio/ctrl, o un bot
-        // leyendo el href, llega a la URL directa gracias al _redirects + deep link.
-        const card = document.createElement(tool.slug ? 'a' : 'article');
-        card.className = 'card' + (tool.soon ? ' card--soon' : '');
-        card.style.setProperty('--i', _cardStaggerIdx++);
-        card.dataset.cat = tool.cat;
-        card.setAttribute('role', 'listitem');
-        card.setAttribute('tabindex', '0');
-        card.setAttribute('aria-label', tool.name);
-        if (tool.slug) card.href = '/' + tool.slug;
-        card.innerHTML =
-          `<span class="card__cat" aria-hidden="true">${escHtml(tool.cat)}</span>` +
-          (tool.soon ? `<span class="card__soon-badge">${escHtml(s.soon)}</span>` : '') +
-          (tool.isNew && !tool.soon ? `<span class="card__new-badge">✨ Nuevo</span>` : '') +
-          `<div class="card__icon" aria-hidden="true">${escHtml(tool.icon)}</div>` +
-          `<div class="card__name">${escHtml(tool.name)}</div>` +
-          `<div class="card__desc">${escHtml(tool.desc)}</div>`;
-        card.onclick = e => { e.preventDefault(); openTool(tool); };
-        // un <a> ya dispara "click" solo con Enter (comportamiento nativo del navegador,
-        // que cae en el onclick de arriba) — a mano hace falta manejar Enter solo para
-        // el <article> sin href, y Espacio para los dos casos (ninguno lo hace solo).
-        card.addEventListener('keydown', e => {
-          if (e.key === ' ' || (e.key === 'Enter' && card.tagName !== 'A')) {
-            e.preventDefault(); openTool(tool);
-          }
-        });
-        grid.appendChild(card);
-      });
-
-      section.appendChild(grid);
-      fragment.appendChild(section);
+      all.appendChild(makeSection(s.catNames[cat] || cat, filtered, s));
     });
+    fragment.appendChild(all);
 
     container.innerHTML = '';
     if (!anyMatch) {
@@ -675,20 +777,27 @@ const Tools = (() => {
       empty.className = 'empty-state';
       empty.setAttribute('role', 'status');
       empty.innerHTML =
-        `<div class="empty-state__icon" aria-hidden="true">🔎</div>` +
+        `<img class="empty-state__tarito" src="/brand/tarito/sorprendido.svg" alt="" width="64" height="68">` +
         `<p class="empty-state__title">No encontramos ninguna herramienta con "${escHtml(currentSearch)}"</p>` +
-        `<p class="empty-state__sub">Probá con otro término, o volvé a ver todo el catálogo.</p>` +
+        `<p class="empty-state__sub">Probá con otra palabra, o volvé a ver todas.</p>` +
         `<button type="button" class="btn btn--sec">Limpiar búsqueda</button>`;
       empty.querySelector('button').onclick = () => {
         document.getElementById('search').value = '';
         currentSearch = '';
         currentCat = 'all';
-        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === s.tabs[0]));
+        document.querySelectorAll('.tab').forEach(t => {
+          const on = t.textContent === s.tabs[0];
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-pressed', String(on));
+        });
         renderGrid();
+        document.getElementById('search').focus();
       };
       container.appendChild(empty);
+      if (typeof Tarito !== 'undefined') Tarito.mood('sorprendido');
       return;
     }
+    if (typeof Tarito !== 'undefined' && q) Tarito.mood('lentes');
     container.appendChild(fragment);
   }
 
@@ -715,6 +824,7 @@ const Tools = (() => {
     UI.setToolMeta(tool);
     const badge = document.getElementById('modal-privacy-badge');
     if (badge) badge.style.display = SERVER_SIDE_TYPES.has(tool.type) ? 'none' : 'flex';
+    if (typeof Tarito !== 'undefined') Tarito.modalMood('lentes');
     const remembered = REMEMBER_TYPES.has(tool.type) ? _memory.get(tool.id) : null;
     if (remembered) {
       document.getElementById('modal-body').innerHTML = remembered.html;
@@ -8806,7 +8916,6 @@ const NowPlaying = (() => {
    module) y partículas de texto, sin assets externos.
 ═══════════════════════════════════════════════ */
 const Easter = (() => {
-  const FACES = ['T_T', 'ಠ_ಠ', '✧_✧', '¬_¬', '⊙_⊙', '≧◡≦'];
   const SPARK_EMOJI = ['✦', '★', '✶', '✧', '·'];
   const CONFETTI_EMOJI = ['✦', '★', '✧', '♥', '♪'];
   const ACCENTS = ['var(--accent)', 'var(--accent2)', 'var(--accent3)'];
@@ -8860,9 +8969,8 @@ const Easter = (() => {
   /* ── Tarito (la mascota, abajo de la columna de extras): le cambia la cara ── */
   let faceIdx = 0, faceClicks = 0;
   function onFaceClick(btn) {
-    faceIdx = (faceIdx + 1) % FACES.length;
-    const cara = btn.querySelector('.tarito__cara');
-    if (cara) cara.textContent = FACES[faceIdx];
+    faceIdx = (faceIdx + 1) % Tarito.FACES.length;
+    Tarito.mood(Tarito.FACES[faceIdx], true);
     bounce(btn.querySelector('.tarito__img') || btn);
     Audio.blip();
     faceClicks++;
@@ -9659,4 +9767,86 @@ const FocusMode = (() => {
   });
 
   return { toggle };
+})();
+
+
+/* ═══════════════════════════════════════════════
+   TARITO HACKER (rediseño 2026-12-23)
+   Una sola aparición por pantalla: en el rincón de taro de la portada y, cuando
+   hay una herramienta abierta, chiquito en el sello de privacidad del modal.
+   Cambia de cara según lo que pasa, sin animarse solo.
+═══════════════════════════════════════════════ */
+const Tarito = (() => {
+  const FACES = ['lentes', 'sonrie', 'mira-izq', 'mira-der', 'sorprendido', 'enojado', 'durmiendo', 'compu'];
+  const FRASES = {
+    lentes: 'tarito vigila que nada se suba a ningún lado.',
+    sonrie: '¡listo!',
+    'mira-izq': '¿qué buscamos?',
+    'mira-der': 'mmm…',
+    sorprendido: 'uh, eso no lo tengo.',
+    enojado: 'algo salió mal. probá de nuevo.',
+    durmiendo: 'zzz… es tarde, eh.',
+    compu: 'procesando en tu navegador…',
+  };
+  const src = f => '/brand/tarito/' + f + '.svg';
+  const h = new Date().getHours();
+  const base = (h >= 0 && h < 5) ? 'durmiendo' : 'lentes';
+
+  function mood(face, withFrase) {
+    const img = document.getElementById('tarito-img');
+    if (img && img.getAttribute('src') !== src(face)) img.src = src(face);
+    const frase = document.getElementById('tarito-frase');
+    if (frase && (withFrase || face === base || face === 'sorprendido')) frase.textContent = FRASES[face] || '';
+  }
+  function modalMood(face) {
+    const img = document.getElementById('modal-tarito');
+    if (img && img.getAttribute('src') !== src(face)) img.src = src(face);
+  }
+  function reset() { mood(base, true); }
+
+  function init() {
+    reset();
+    const search = document.getElementById('search');
+    if (search) {
+      // en compu el rincón está a la derecha del buscador, así que mira para ese lado
+      search.addEventListener('focus', () => { if (!search.value) mood('mira-izq'); });
+      search.addEventListener('blur', () => { if (!search.value) reset(); });
+    }
+    // dentro de una herramienta: con la compu mientras procesa, contento cuando hay descarga
+    document.addEventListener('change', e => {
+      if (e.target && e.target.type === 'file' && e.target.closest('#tool-modal') && e.target.files && e.target.files.length) modalMood('compu');
+    }, true);
+    const body = document.getElementById('modal-body');
+    if (body) new MutationObserver(() => {
+      if (body.querySelector('.is-error')) modalMood('enojado');
+      else if (body.querySelector('.dl-link, a[download]')) modalMood('sonrie');
+    }).observe(body, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  return { FACES, mood, modalMood, reset };
+})();
+
+/* menú "⋯" del encabezado: ideas y donar (en celu), ir a una herramienta, modo foco */
+const MoreMenu = (() => {
+  const btn = document.getElementById('more-btn');
+  const menu = document.getElementById('more-menu');
+  function open() {
+    if (!menu) return;
+    menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    const first = [...menu.querySelectorAll('.more__item')].find(el => el.offsetParent !== null);
+    if (first) first.focus();
+  }
+  function close(returnFocus) {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
+  if (btn && menu) {
+    btn.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close(); });
+    document.addEventListener('click', e => { if (!e.target.closest('.more')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) close(true); });
+  }
+  return { open, close: () => close(false) };
 })();
