@@ -229,7 +229,7 @@ const I18n = (() => {
         b2:'Convertí entre JPG, PNG y WEBP con preview de cada archivo.',
         b3:'Juntá una o varias imágenes en un solo PDF.',
         b4:'Comprimí videos MP4 reduciendo resolución y bitrate.',
-        b5:'Comprimí MP3, WAV u OGG con control de canales y sample rate.',
+        b5:'Achicá audios y canciones (MP3, WAV, OGG, M4A): se guardan como MP3 liviano.',
         b6:'Extraé el texto de cualquier PDF en segundos.',
         b7:'Resumí cualquier texto largo en segundos con IA.',
         b8:'Corregí ortografía y gramática de cualquier texto con IA.',
@@ -5162,9 +5162,12 @@ const ToolFn = (() => {
       const saved = Math.round((1 - blob.size / _pcFile.size) * 100);
       if (blob.size >= _pcFile.size * 0.98) {
         // no ofrecemos un archivo igual o más pesado que el original
+        const why = aggressive
+          ? 'Convertirlo en imágenes lo dejaría igual o más pesado, así que conviene dejarlo como está.'
+          : note + ' Si es un escaneo, probá con "Convertir cada página en imagen".';
         showResult('pc-result',
           `Este PDF ya estaba bien comprimido: no se pudo achicar más (${fmtSize(_pcFile.size)}).` +
-          `<br><small class="pc-hint">${escHtml(note)} ${aggressive ? '' : 'Si es un escaneo, probá con "Convertir cada página en imagen".'}</small>`);
+          `<br><small class="pc-hint">${escHtml(why)}</small>`);
         Audio.success();
         return;
       }
