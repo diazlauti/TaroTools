@@ -12,6 +12,12 @@
   --font:'Space Mono',monospace; --mono:'Space Mono',monospace;
   --pixel:'Silkscreen',monospace; --lcd:'VT323',monospace;
   --radius-sm:0px; --radius-md:0px; --radius-lg:0px;
+  /* escala de espaciado y de tamaños de letra (de a poco, las herramientas nuevas usan solo esto) */
+  --space-1:4px; --space-2:8px; --space-3:16px; --space-4:24px; --space-5:32px;
+  --fs-xs:.6rem; --fs-sm:.72rem; --fs-md:.84rem; --fs-lg:1.05rem; --fs-xl:1.4rem;
+  --touch:44px;
+  /* rojo de error: borde y texto (el texto pasa 4.5:1 sobre --bg en los dos temas) */
+  --danger:#ff4466; --danger-fg:#ff8899;
   --transition:.12s;
   /* marca Taros: fija, no cambia con el tema ni con la paleta elegida */
   --brand-violet:#4b3fa8; --brand-ink:#faf9fe; --brand-green:#7fbf8f;
@@ -26,6 +32,7 @@ body.light {
   --accent:#4b3fa8; --accent2:#c4179f; --accent3:#2b7a4a;
   --border:#a9a2cf; --border2:#c6c0e4; --card:#faf9fe;
   --on-accent:#faf9fe;
+  --danger:#b3123a; --danger-fg:#a3102f;
 }
 
 /* Respeta la preferencia del sistema operativo de reducir animaciones
@@ -564,7 +571,7 @@ header {
   min-height:55px; white-space:pre-wrap; word-break:break-word; color:var(--fg2);
   font-family:var(--mono);
 }
-.result-area.is-error { border-color:#ff4466; color:#ff8899; }
+.result-area.is-error { border-color:var(--danger); color:var(--danger-fg); }
 
 .loader {
   display:none; margin-top:.5rem;
@@ -587,6 +594,55 @@ header {
 .tt-skel-line--sm { width:38%; height:.6rem; }
 .tt-skel-line--lg { width:92%; }
 @media (prefers-reduced-motion: reduce) { .tt-skel-line, .loader__txt { animation:none; } }
+
+/* utilidades compartidas */
+.sr-only {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.btn--touch { min-height:var(--touch); display:inline-flex; align-items:center; justify-content:center; }
+label.btn { cursor:var(--cursor); }
+.btn:disabled { opacity:.55; cursor:not-allowed; filter:none; transform:none; }
+/* Reintentar va en su propia línea, debajo del mensaje, no pegado al texto */
+.btn--retry { display:flex; width:fit-content; margin-top:var(--space-2); }
+/* foco visible en el botón-label de la cámara (el input real está oculto) */
+label.btn:has(+ .sr-only:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* imagen a texto (OCR) */
+.ocr-gap { margin-top:var(--space-2); }
+.ocr-note { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg3); margin:0 0 var(--space-1); }
+.ocr-thumbs { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-2); }
+.ocr-preview {
+  display:block; margin:0 auto; max-width:100%; max-height:220px;
+  border:1.5px solid var(--border); border-radius:var(--radius-md);
+}
+.ocr-wait { display:none; margin-top:var(--space-3); outline:none; }
+.ocr-wait.show { display:block; }
+.ocr-progress__head {
+  display:flex; justify-content:space-between; gap:var(--space-2);
+  font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg3); margin-bottom:var(--space-1);
+}
+.ocr-progress__track {
+  height:var(--space-2); background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius-sm); overflow:hidden;
+}
+.ocr-progress__bar {
+  height:100%; width:0%; background:var(--accent);
+  border-radius:var(--radius-sm); transition:width .3s;
+}
+/* el skeleton imita la caja de resultado (mismo borde, padding y alto mínimo);
+   white-space normal porque .result-area usa pre-wrap y el markup dejaría líneas vacías */
+.ocr-skel { min-height:5.5rem; white-space:normal; }
+.ocr-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:var(--space-2); }
+.ocr-actions .btn, .ocr-actions .dl-link { margin-top:0; min-height:var(--touch); display:inline-flex; align-items:center; }
+.ocr-skel__btn {
+  display:inline-block; width:5.5rem; height:var(--touch); background:var(--bg3);
+  background-image:linear-gradient(90deg, var(--bg3) 0%, var(--border2) 50%, var(--bg3) 100%);
+  background-size:200% 100%; animation:gb-shimmer 1.3s ease-in-out infinite;
+  border-radius:var(--radius-sm);
+}
+.ocr-skel__btn--wide { width:9rem; }
+@media (prefers-reduced-motion: reduce) { .ocr-skel__btn { animation:none; } }
 
 .dl-link {
   display:inline-block; margin-top:.55rem; padding:.45rem .9rem;
@@ -957,3 +1013,56 @@ body.egg-crt { animation:crtPulse 1.4s ease; }
   .pr-workspace { grid-template-columns:1fr; }
   footer { font-size:.6rem; }
 }
+
+/* ─────────────────────────────────────────
+   descargador de video/audio (cobalt-dl)
+───────────────────────────────────────── */
+.dl-platforms {
+  margin-bottom:var(--space-3); padding:var(--space-2) var(--space-3);
+  background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-md);
+}
+.dl-platforms__title { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); margin-bottom:var(--space-1); }
+.dl-chips { list-style:none; display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-2); margin-bottom:var(--space-2); }
+.dl-chip {
+  font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg);
+  padding:var(--space-1) var(--space-2); border:1px solid var(--border); background:var(--bg2);
+  border-radius:var(--radius-sm);
+}
+.dl-platforms__no { font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); }
+.dl-platforms__no b { color:var(--fg); }
+.dl-hint { min-height:1.2em; margin-top:var(--space-1); font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); }
+.dl-hint--ok { color:var(--fg); }
+.dl-hint--warn { color:var(--fg); }
+.dl-hint--err { color:var(--danger-fg); }
+input[aria-invalid="true"] { border-color:var(--danger); }
+.dl-opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:var(--space-2); margin-top:var(--space-2); }
+.dl-opts label { margin-top:0; }
+.dl-opts select, #dl-url { min-height:var(--touch); }
+.dl-btn { min-height:var(--touch); }
+.dl-btn:disabled { opacity:.6; cursor:not-allowed; filter:none; transform:none; }
+.dl-wait { display:none; margin-top:var(--space-2); }
+.dl-wait.show { display:block; }
+/* el skeleton tiene la forma del resultado: estado, botón de descarga y nota */
+.dl-skel { display:flex; flex-direction:column; gap:var(--space-2); white-space:normal; margin-top:0; }
+.dl-skel__btn {
+  width:14rem; max-width:100%; height:var(--touch); background:var(--bg3);
+  background-image:linear-gradient(90deg, var(--bg3) 0%, var(--border2) 50%, var(--bg3) 100%);
+  background-size:200% 100%; animation:gb-shimmer 1.3s ease-in-out infinite;
+  border-radius:var(--radius-sm);
+}
+@media (prefers-reduced-motion: reduce) { .dl-skel__btn { animation:none; } }
+/* #dl-result y no .dl-result: showResult() le pisa la clase al mostrar el resultado */
+#dl-result .dl-link, #dl-result .btn { min-height:var(--touch); display:inline-flex; align-items:center; }
+#dl-result .btn { display:flex; width:fit-content; margin-top:var(--space-2); }
+.dl-small { display:block; margin-top:var(--space-2); font-size:var(--fs-sm); color:var(--fg2); }
+.dl-notice { white-space:normal; border-color:var(--accent); color:var(--fg2); }
+.dl-notice p + p { margin-top:var(--space-2); }
+.dl-notice__title { font-family:var(--mono); font-size:var(--fs-md); color:var(--fg); font-weight:700; }
+.dl-picks { list-style:none; display:flex; flex-direction:column; gap:var(--space-2); margin-top:var(--space-2); white-space:normal; }
+.dl-pick {
+  display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2);
+  background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+}
+.dl-pick .dl-link { margin-top:0; flex-shrink:0; }
+.dl-pick__thumb { width:60px; height:42px; object-fit:cover; border:1px solid var(--border); flex-shrink:0; }
+.dl-pick__name { flex:1; min-width:0; font-family:var(--mono); font-size:var(--fs-sm); color:var(--fg2); }
