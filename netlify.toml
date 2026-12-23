@@ -1,0 +1,9 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# El sitio sigue siendo estático: el build solo arma un HTML por herramienta
+# (comprimir-pdf.html, etc.) con su propio título y descripción, para que al
+# compartir un link o en buscadores que no corren JS se vea la herramienta y
+# no "Taro's Tools" genérico. Ver scripts/paginas-herramientas.mjs.
+[build]
+  command = "node scripts/paginas-herramientas.mjs"
+  publish = "."
