@@ -688,8 +688,10 @@ const Tools = (() => {
           `<div class="card__name">${escHtml(tool.name)}` +
             (tool.soon ? ` <span class="card__badge">${escHtml(s.soon)}</span>` : '') +
             (tool.isNew && !tool.soon ? ` <span class="card__badge">nuevo</span>` : '') +
-          `</div>` +
-          `<div class="card__desc">${escHtml(tool.desc)}</div>`;
+          `</div>`;
+        // la descripción no se muestra en la grilla (se explica adentro de cada
+        // herramienta), pero queda como tooltip y el buscador sigue usándola
+        if (tool.desc) card.title = tool.desc;
         card.onclick = e => { e.preventDefault(); openTool(tool); };
         // un <a> ya dispara "click" solo con Enter (comportamiento nativo del navegador,
         // que cae en el onclick de arriba) — a mano hace falta manejar Enter solo para
