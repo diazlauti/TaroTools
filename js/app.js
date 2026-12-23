@@ -3129,7 +3129,9 @@ const ToolFn = (() => {
   // Un link de acá no se manda al servidor: se explica por qué no anda.
   const DL_YT_HOSTS = ['youtube.com','youtu.be','youtube-nocookie.com'];
   const DL_NAMES = DL_PLATFORMS.map(p => p.name.replace(/ \(.*\)$/, ''));
-  const DL_NAMES_TXT = DL_NAMES.slice(0, -1).join(', ') + ' y ' + DL_NAMES[DL_NAMES.length - 1];
+  const _dlJoin = conj => DL_NAMES.slice(0, -1).join(', ') + ` ${conj} ` + DL_NAMES[DL_NAMES.length - 1];
+  const DL_NAMES_TXT = _dlJoin('y');    // "anda con TikTok, … y SoundCloud"
+  const DL_NAMES_OR  = _dlJoin('o');    // "si está en TikTok, … o SoundCloud"
 
   function dlPlatforms() { return DL_PLATFORMS; }
 
@@ -3167,7 +3169,7 @@ const ToolFn = (() => {
     el.innerHTML =
       `<p class="dl-notice__title"><span aria-hidden="true">▶️</span> YouTube por ahora no se puede</p>` +
       `<p>YouTube bloquea las descargas que pasan por servicios como este, y todavía no hay una forma gratis y confiable de esquivarlo. No es tu link: es YouTube.</p>` +
-      `<p>Si el mismo video está en ${DL_NAMES_TXT}, pegá ese link y anda.</p>`;
+      `<p>Si el mismo video está en ${DL_NAMES_OR}, pegá ese link y anda.</p>`;
   }
 
   function _dlClearResult() {
@@ -3176,7 +3178,7 @@ const ToolFn = (() => {
     el.innerHTML = '';
   }
 
-  let _dlDebounce;
+  let _dlDebounce, _dlLastUrl = '';
   function dlValidateUrl() {
     clearTimeout(_dlDebounce);
     _dlDebounce = setTimeout(() => {
@@ -3185,7 +3187,9 @@ const ToolFn = (() => {
       const res = document.getElementById('dl-result');
       const p = _dlParse(inp.value);
       inp.removeAttribute('aria-invalid');
-      if (res && res.classList.contains('dl-notice') && p.kind !== 'youtube') _dlClearResult();
+      // un resultado viejo (de otro link) ya no corresponde: se limpia
+      if (res && res.innerHTML && inp.value.trim() !== _dlLastUrl) _dlClearResult();
+      _dlLastUrl = inp.value.trim();
       if (p.kind === 'empty') { _dlHint('', ''); return; }
       if (p.kind === 'invalid') {
         inp.setAttribute('aria-invalid', 'true');
@@ -3196,7 +3200,7 @@ const ToolFn = (() => {
       } else if (p.kind === 'known') {
         _dlHint(`✓ Link de ${p.platform.name}`, 'ok');
       } else {
-        _dlHint(`No es de ${DL_NAMES_TXT}. Podés probar, pero puede no andar.`, 'warn');
+        _dlHint('No es de las redes de arriba. Podés probar, pero puede no andar.', 'warn');
       }
     }, 300);
   }
