@@ -104,6 +104,12 @@ const Audio = (() => {
 const I18n = (() => {
   let current = 'es';
 
+  /* Herramientas retiradas (2026-12-23, "calidad antes que cantidad"):
+     las que tienen `retired:true` no se muestran en el catálogo ni se abren,
+     pero su código (ToolUI.build / ToolFn) queda intacto. Para traer una de
+     vuelta alcanza con borrarle `retired:true` (y volver a sumar su URL al
+     sitemap.xml). `mergedInto` indica la herramienta que la reemplaza: su URL
+     vieja (/slug o #id) abre esa en vez de caer en la portada. */
   const TOOL_DEFS = [
     { id:'b1',  icon:'🖼️', cat:'archivo',    type:'img-compress', slug:'comprimir-imagen' },
     { id:'b2',  icon:'🔄', cat:'conversion', type:'img-convert',  slug:'convertir-imagen'  },
@@ -123,63 +129,65 @@ const I18n = (() => {
     // { id:'b10', icon:'📝', cat:'texto',      type:'ai-expand'     },
     { id:'b11', icon:'⬇️', cat:'media',      type:'cobalt-dl' },
     { id:'b12', icon:'◼️', cat:'util',       type:'qr-gen',       slug:'generador-qr' },
-    { id:'b13', icon:'🎨', cat:'util',       type:'color-conv', slug:'conversor-colores' },
+    { id:'b13', icon:'🎨', cat:'util',       type:'color-conv', slug:'conversor-colores', retired:true },
     { id:'b14', icon:'🔡', cat:'texto',      type:'case-conv', slug:'mayusculas-y-minusculas' },
     { id:'b15', icon:'🔢', cat:'texto',      type:'word-count', slug:'contador-de-palabras' },
-    { id:'b16', icon:'💾', cat:'util',       type:'base64', slug:'convertir-base64' },
-    { id:'b17', icon:'🔐', cat:'util',       type:'hash-gen', slug:'generador-de-hash' },
-    { id:'b18', icon:'⏱️', cat:'util',       type:'timer', slug:'cronometro-online' },
-    { id:'b19', icon:'🆔', cat:'util',       type:'uuid-gen', slug:'generador-de-uuid' },
-    { id:'b20', icon:'🌍', cat:'util',       type:'my-ip', slug:'cual-es-mi-ip' },
+    { id:'b16', icon:'💾', cat:'util',       type:'base64', slug:'convertir-base64', retired:true },
+    { id:'b17', icon:'🔐', cat:'util',       type:'hash-gen', slug:'generador-de-hash', retired:true },
+    { id:'b18', icon:'⏱️', cat:'util',       type:'timer-combo', slug:'cronometro-online' },
+    { id:'b19', icon:'🆔', cat:'util',       type:'uuid-gen', slug:'generador-de-uuid', retired:true },
+    { id:'b20', icon:'🌍', cat:'util',       type:'my-ip', slug:'cual-es-mi-ip', retired:true },
     { id:'b21', icon:'📏', cat:'imagen',     type:'img-resize',   slug:'redimensionar-imagen' },
     { id:'b22', icon:'🚫', cat:'imagen',     type:'meta-remove', slug:'borrar-metadatos-imagen' },
-    { id:'b23', icon:'🌐', cat:'imagen',     type:'favicon-gen', slug:'generador-de-favicon' },
+    { id:'b23', icon:'🌐', cat:'imagen',     type:'favicon-gen', slug:'generador-de-favicon', retired:true },
     { id:'b24', icon:'✂️',  cat:'imagen',     type:'bg-remove',    isNew:true, slug:'quitar-fondo-imagen' },
     { id:'c1',  icon:'🔗', cat:'pdf',        type:'pdf-merge',    slug:'unir-pdf'      },
     { id:'c2',  icon:'✂️', cat:'pdf',        type:'pdf-split',    slug:'dividir-pdf'   },
     { id:'c3',  icon:'🗜️', cat:'pdf',        type:'pdf-compress', slug:'comprimir-pdf' },
     { id:'c4',  icon:'🖼️', cat:'pdf',        type:'pdf-to-jpg',   slug:'pdf-a-jpg'     },
-    { id:'c5',  icon:'🔓', cat:'pdf',        type:'pdf-unlock',   slug:'desbloquear-pdf' },
+    { id:'c5',  icon:'🔓', cat:'pdf',        type:'pdf-unlock',   slug:'desbloquear-pdf', retired:true },
     { id:'c6',  icon:'🔄', cat:'pdf',        type:'pdf-rotate', slug:'rotar-pdf' },
     { id:'c7',  icon:'🗑️', cat:'pdf',        type:'pdf-delete-p', slug:'borrar-paginas-pdf' },
-    { id:'c8',  icon:'🔍', cat:'pdf',        type:'pdf-ocr', slug:'ocr-pdf-a-texto' },
+    { id:'c8',  icon:'🔍', cat:'pdf',        type:'pdf-ocr', slug:'ocr-pdf-a-texto', retired:true, mergedInto:'g12' },
     { id:'d1',  icon:'🔑', cat:'util',       type:'pwd-gen',      isNew:true, slug:'generador-de-contrasenas' },
-    { id:'d2',  icon:'{ }',cat:'util',       type:'json-fmt',     isNew:true, slug:'formatear-json' },
+    { id:'d2',  icon:'{ }',cat:'util',       type:'json-fmt',     isNew:true, slug:'formatear-json', retired:true },
     { id:'d3',  icon:'🆚', cat:'texto',      type:'text-diff',    isNew:true, slug:'comparar-textos' },
     { id:'d4',  icon:'🧮', cat:'conversion', type:'unit-conv',    isNew:true, slug:'conversor-de-unidades' },
-    { id:'d5',  icon:'🍅', cat:'util',       type:'countdown-timer', isNew:true, slug:'temporizador-pomodoro' },
-    { id:'d6',  icon:'🌈', cat:'util',       type:'palette-gen',  isNew:true, slug:'generador-de-paletas' },
-    { id:'e1',  icon:'🎼', cat:'externos',   type:'external-link', isNew:true, url:'https://everynoise.com/engenremap.html' },
-    { id:'e2',  icon:'🧪', cat:'externos',   type:'external-link', isNew:true, url:'https://regex101.com' },
-    { id:'e3',  icon:'🖊️', cat:'externos',   type:'external-link', isNew:true, url:'https://excalidraw.com' },
-    { id:'e4',  icon:'🕰️', cat:'externos',   type:'external-link', isNew:true, url:'https://web.archive.org' },
-    { id:'e5',  icon:'🚦', cat:'externos',   type:'external-link', isNew:true, url:'https://downforeveryoneorjustme.com' },
-    { id:'e6',  icon:'📸', cat:'externos',   type:'external-link', isNew:true, url:'https://carbon.now.sh' },
-    { id:'f1',  icon:'.*', cat:'texto',      type:'regex-test',   isNew:true, slug:'probador-de-regex' },
-    { id:'f2',  icon:'¶',  cat:'texto',      type:'lorem-gen',    isNew:true, slug:'generador-de-lorem-ipsum' },
-    { id:'f3',  icon:'🏷️', cat:'texto',      type:'slugify',      isNew:true, slug:'convertir-texto-a-slug' },
-    { id:'f4',  icon:'🖌️', cat:'imagen',     type:'img-palette',  isNew:true, slug:'paleta-de-una-imagen' },
+    { id:'d5',  icon:'🍅', cat:'util',       type:'countdown-timer', isNew:true, slug:'temporizador-pomodoro', retired:true, mergedInto:'b18' },
+    { id:'d6',  icon:'🌈', cat:'util',       type:'palette-gen',  isNew:true, slug:'generador-de-paletas', retired:true },
+    { id:'e1',  icon:'🎼', cat:'externos',   type:'external-link', isNew:true, url:'https://everynoise.com/engenremap.html', retired:true },
+    { id:'e2',  icon:'🧪', cat:'externos',   type:'external-link', isNew:true, url:'https://regex101.com', retired:true },
+    { id:'e3',  icon:'🖊️', cat:'externos',   type:'external-link', isNew:true, url:'https://excalidraw.com', retired:true },
+    { id:'e4',  icon:'🕰️', cat:'externos',   type:'external-link', isNew:true, url:'https://web.archive.org', retired:true },
+    { id:'e5',  icon:'🚦', cat:'externos',   type:'external-link', isNew:true, url:'https://downforeveryoneorjustme.com', retired:true },
+    { id:'e6',  icon:'📸', cat:'externos',   type:'external-link', isNew:true, url:'https://carbon.now.sh', retired:true },
+    { id:'f1',  icon:'.*', cat:'texto',      type:'regex-test',   isNew:true, slug:'probador-de-regex', retired:true },
+    { id:'f2',  icon:'¶',  cat:'texto',      type:'lorem-gen',    isNew:true, slug:'generador-de-lorem-ipsum', retired:true },
+    { id:'f3',  icon:'🏷️', cat:'texto',      type:'slugify',      isNew:true, slug:'convertir-texto-a-slug', retired:true },
+    { id:'f4',  icon:'🖌️', cat:'imagen',     type:'img-palette',  isNew:true, slug:'paleta-de-una-imagen', retired:true },
     { id:'g1',  icon:'🔲', cat:'imagen',     type:'img-crop',     isNew:true, slug:'recortar-imagen' },
     { id:'g2',  icon:'🔃', cat:'imagen',     type:'img-rotate',   isNew:true, slug:'rotar-imagen' },
     { id:'g3',  icon:'🔢', cat:'pdf',        type:'pdf-pagenum',  isNew:true, slug:'numerar-paginas-pdf' },
     { id:'g4',  icon:'💧', cat:'imagen',     type:'img-watermark',isNew:true, slug:'marca-de-agua-imagen' },
     { id:'g5',  icon:'📱', cat:'conversion', type:'img-heic',     isNew:true, slug:'convertir-heic-a-jpg' },
     { id:'g6',  icon:'🧩', cat:'imagen',     type:'img-collage',  isNew:true, slug:'collage-de-imagenes' },
-    { id:'g7',  icon:'📑', cat:'pdf',        type:'pdf-compare',  isNew:true, slug:'comparar-pdf' },
-    { id:'g8',  icon:'📐', cat:'pdf',        type:'pdf-crop',     isNew:true, slug:'recortar-pdf' },
+    { id:'g7',  icon:'📑', cat:'pdf',        type:'pdf-compare',  isNew:true, slug:'comparar-pdf', retired:true },
+    { id:'g8',  icon:'📐', cat:'pdf',        type:'pdf-crop',     isNew:true, slug:'recortar-pdf', retired:true },
     { id:'g9',  icon:'⬛', cat:'pdf',        type:'pdf-redact',   isNew:true, slug:'redactar-pdf' },
-    { id:'g10', icon:'🩹', cat:'pdf',        type:'pdf-repair',   isNew:true, slug:'reparar-pdf' },
+    { id:'g10', icon:'🩹', cat:'pdf',        type:'pdf-repair',   isNew:true, slug:'reparar-pdf', retired:true },
     { id:'g11', icon:'✍️', cat:'pdf',        type:'pdf-fill-sign',isNew:true, slug:'rellenar-y-firmar-pdf' },
-    { id:'g12', icon:'📷', cat:'imagen',     type:'img-ocr',      isNew:true, slug:'imagen-a-texto' },
+    { id:'g12', icon:'📷', cat:'texto',      type:'img-ocr',      isNew:true, slug:'imagen-a-texto' },
   ];
 
   const STRINGS = {
     es: {
       tagline:'herramientas útiles · sin virus · sin drama',
       search:'Buscar herramienta...',
-      mq:'✦ TARO\'S TOOLS ✦ COMPRESOR ✦ PDF ✦ TRADUCTOR ✦ RESUMIDOR ✦ DESCARGADOR ✦ CONVERTIDOR ✦ CORRECTOR ✦ VIDEO ✦ AUDIO ✦ QR ✦ COLORES ✦ CONTRASEÑAS ✦ JSON ✦ DIFF ✦ POMODORO ✦ PALETAS ✦ UNIDADES ✦',
-      tabs:['Todas','Archivos','PDF','Imagen','Texto','Conversión','Media','Utilidades','Descubrí'],
-      catKeys:['all','archivo','pdf','imagen','texto','conversion','media','util','externos'],
+      mq:'✦ TARO\'S TOOLS ✦ COMPRESOR ✦ PDF ✦ DESCARGADOR ✦ CONVERTIDOR ✦ VIDEO ✦ AUDIO ✦ QR ✦ FIRMAR PDF ✦ ESCANEAR TEXTO ✦ CONTRASEÑAS ✦ DIFF ✦ POMODORO ✦ UNIDADES ✦',
+      // 'Descubrí' (externos) sacada el 2026-12-23 junto con los 6 links externos — para
+      // volver a mostrarla, sumar 'Descubrí' a tabs y 'externos' a catKeys.
+      tabs:['Todas','Archivos','PDF','Imagen','Texto','Conversión','Media','Utilidades'],
+      catKeys:['all','archivo','pdf','imagen','texto','conversion','media','util'],
       catNames:{ archivo:'📁 Archivos', pdf:'📄 PDF', imagen:'🖼️ Imagen', texto:'📝 Texto', conversion:'🔄 Conversión', media:'🎬 Media', util:'⚡ Utilidades', externos:'🔗 Descubrí' },
       donBtn:'donar', donTitle:'💜 Apoyá a Taro',
       donDesc:'Si esta página te fue útil, invitame un café o hacé una donación.',
@@ -201,7 +209,7 @@ const I18n = (() => {
         b7:'Resumidor IA', b8:'Corrector IA', b9:'Traductor IA', b10:'Expandidor IA',
         b11:'Descargador video/audio', b12:'Generador de QR', b13:'Conversor de colores',
         b14:'Conversor de mayúsculas', b15:'Contador de palabras', b16:'Base64',
-        b17:'Generador de hash', b18:'Cronómetro', b19:'Generador de UUID', b20:'¿Cuál es mi IP?',
+        b17:'Generador de hash', b18:'Cronómetro y temporizador', b19:'Generador de UUID', b20:'¿Cuál es mi IP?',
         b21:'Redimensionar imagen', b22:'Borrar metadatos', b23:'Generador de favicon', b24:'Borrar fondo',
         c1:'Combinar PDFs', c2:'Dividir PDF', c3:'Comprimir PDF', c4:'PDF a JPG', c5:'Desbloquear PDF', c6:'Rotar PDF', c7:'Borrar páginas', c8:'OCR — imagen a texto',
         d1:'Generador de contraseñas', d2:'Formateador de JSON', d3:'Comparador de texto',
@@ -214,7 +222,7 @@ const I18n = (() => {
         g5:'Convertir HEIC a JPG/PNG', g6:'Collage de imágenes', g7:'Comparar dos PDFs',
         g8:'Recortar márgenes de PDF', g9:'Redactar PDF', g10:'Reparar PDF dañado',
         g11:'Rellenar y firmar PDF',
-        g12:'Imagen a texto (escanear)',
+        g12:'Escanear texto (foto o PDF)',
       },
       toolDescs:{
         b1:'Reducí el tamaño de JPG/PNG con preview y comparación antes/después.',
@@ -234,7 +242,7 @@ const I18n = (() => {
         b15:'Contá palabras, caracteres y líneas en tiempo real.',
         b16:'Codificá o decodificá cualquier texto en Base64.',
         b17:'Generá SHA-256, SHA-1 o SHA-512 de cualquier texto.',
-        b18:'Cronómetro con laps y historial de vueltas.',
+        b18:'Cronómetro con vueltas y temporizador con presets Pomodoro para estudiar por tandas, en un solo lugar.',
         b19:'Generá IDs únicos universales al instante.',
         b20:'Consultá tu dirección IP pública.',
         b21:'Redimensioná cualquier imagen a píxeles exactos o porcentaje, con preview en vivo y presets.',
@@ -276,7 +284,7 @@ const I18n = (() => {
         g9:'Tapá texto o datos sensibles (DNI, direcciones) antes de compartir un PDF — dibujá rectángulos negros sobre cada página. El tapado es permanente, no se puede deshacer ni copiar el texto de abajo. 100% local.',
         g10:'Intentá arreglar un PDF que no abre o da error. Mejor esfuerzo: relee el archivo de forma tolerante y lo re-guarda limpio; si está muy dañado, lo reconstruye como imagen. 100% local.',
         g11:'Agregá texto y tu firma dibujada a mano sobre un PDF — arrastralos a donde quieras. 100% local.',
-        g12:'Sacá una foto o subí una imagen y convertí el texto que tiene en texto editable — ideal para escanear apuntes, carteles o documentos con el celular. Con Tesseract.js, 100% en tu navegador, nada se sube a ningún servidor.',
+        g12:'Sacá una foto, subí una imagen o un PDF escaneado y convertí el texto en texto editable — ideal para apuntes, carteles o documentos. Con Tesseract.js, 100% en tu navegador, nada se sube a ningún servidor.',
       },
       langs:['Inglés','Español','Portugués','Francés','Alemán','Italiano','Japonés','Chino (simplificado)','Árabe','Ruso','Coreano','Hindi'],
     },
@@ -307,7 +315,7 @@ const I18n = (() => {
         b7:'AI Summarizer', b8:'AI Corrector', b9:'AI Translator', b10:'AI Text Expander',
         b11:'Video/Audio Downloader', b12:'QR Generator', b13:'Color Converter',
         b14:'Case Converter', b15:'Word Counter', b16:'Base64',
-        b17:'Hash Generator', b18:'Stopwatch', b19:'UUID Generator', b20:"What's my IP?",
+        b17:'Hash Generator', b18:'Stopwatch & timer', b19:'UUID Generator', b20:"What's my IP?",
       },
       toolDescs:{
         b1:'Reduce JPG/PNG size with before/after visual comparison.',
@@ -327,7 +335,7 @@ const I18n = (() => {
         b15:'Count words, characters and lines in real time.',
         b16:'Encode or decode any text in Base64.',
         b17:'Generate SHA-256, SHA-1 or SHA-512 from any text.',
-        b18:'Stopwatch with laps and lap history.',
+        b18:'Stopwatch with laps and a Pomodoro countdown timer in one place.',
         b19:'Generate universal unique IDs instantly.',
         b20:'Check your public IP address.',
       },
@@ -360,7 +368,7 @@ const I18n = (() => {
         b7:'Resumidor IA', b8:'Corretor IA', b9:'Tradutor IA', b10:'Expansor IA',
         b11:'Baixador de vídeo/áudio', b12:'Gerador de QR', b13:'Conversor de cores',
         b14:'Conversor de maiúsculas', b15:'Contador de palavras', b16:'Base64',
-        b17:'Gerador de hash', b18:'Cronômetro', b19:'Gerador de UUID', b20:'Qual é meu IP?',
+        b17:'Gerador de hash', b18:'Cronômetro e temporizador', b19:'Gerador de UUID', b20:'Qual é meu IP?',
         b21:'Redimensionar imagem', b22:'Remover metadados', b23:'Gerador de favicon',
       },
       toolDescs:{
@@ -381,7 +389,7 @@ const I18n = (() => {
         b15:'Conte palavras, caracteres e linhas em tempo real.',
         b16:'Codifique ou decodifique qualquer texto em Base64.',
         b17:'Gere SHA-256, SHA-1 ou SHA-512 de qualquer texto.',
-        b18:'Cronômetro com voltas e histórico.',
+        b18:'Cronômetro com voltas e temporizador Pomodoro no mesmo lugar.',
         b19:'Gere IDs únicos universais instantaneamente.',
         b20:'Consulte seu endereço IP público.',
       },
@@ -394,7 +402,7 @@ const I18n = (() => {
 
   function getTools() {
     const s = get();
-    return TOOL_DEFS.map(def => ({
+    return TOOL_DEFS.filter(def => !def.retired).map(def => ({
       ...def,
       name: s.toolNames[def.id],
       desc: s.toolDescs[def.id],
@@ -418,7 +426,11 @@ const I18n = (() => {
     }
   }
 
-  return { get, getLang, getTools, set };
+  // herramientas retiradas (ver comentario arriba de TOOL_DEFS): solo se usan
+  // para que sus URLs viejas no queden muertas
+  function getRetired() { return TOOL_DEFS.filter(def => def.retired); }
+
+  return { get, getLang, getTools, getRetired, set };
 })();
 
 /* ═══════════════════════════════════════════════
@@ -738,15 +750,29 @@ const Tools = (() => {
     if (tool.type === 'unit-conv' && !remembered) ToolFn.unitCatChange();
   }
 
+  /* URL vieja de una herramienta retirada (/slug o #id): si se fusionó con
+     otra, abre esa; si se sacó, vuelve a la portada con la URL limpia en vez
+     de dejar una dirección que no hace nada. Devuelve true si la manejó. */
+  function _handleRetired(match) {
+    const old = I18n.getRetired().find(match);
+    if (!old) return false;
+    const target = old.mergedInto && allTools().find(t => t.id === old.mergedInto);
+    if (target) openTool(target);
+    else history.replaceState(null, '', '/');
+    return true;
+  }
+
   function openToolById(id) {
     const tool = allTools().find(t => t.id === id);
     if (tool && !tool.soon) openTool(tool);
+    else if (!tool) _handleRetired(t => t.id === id);
   }
 
   function openToolBySlug(slug) {
     const tool = allTools().find(t => t.slug === slug);
     if (tool && !tool.soon) openTool(tool);
-    return !!tool;
+    if (tool) return true;
+    return _handleRetired(t => t.slug === slug);
   }
 
   return { filter, filterCat, renderTabs, renderGrid, allTools, openTool, openToolById, openToolBySlug, _onToolModalClosed };
@@ -1978,12 +2004,12 @@ const ToolUI = (() => {
 
     /* ── IMG OCR (imagen a texto / escanear) ── */
     'img-ocr': () =>
-      infoBox('Sacá una foto o subí una imagen y convertí el texto que tiene en texto editable que podés copiar o descargar — ideal para escanear apuntes, carteles o documentos. Con <b>Tesseract.js</b>, 100% en tu navegador: la imagen nunca se sube a ningún servidor.') +
+      infoBox('Sacá una foto, subí una imagen o un PDF escaneado y convertí el texto que tiene en texto editable que podés copiar o descargar — ideal para escanear apuntes, carteles o documentos. Con <b>Tesseract.js</b>, 100% en tu navegador: el archivo nunca se sube a ningún servidor.') +
       `<div class="file-drop" id="io-drop">
-        <input type="file" id="io-file" accept="image/*" onchange="ToolFn.ioLoad('io-file')" aria-label="Elegí una imagen para escanear">
+        <input type="file" id="io-file" accept="image/*,application/pdf" onchange="ToolFn.ioLoad('io-file')" aria-label="Elegí una imagen o un PDF para escanear">
         <div class="file-drop__icon">🔍</div>
-        <div class="file-drop__title">Arrastrá una foto o imagen acá</div>
-        <div class="file-drop__sub">o hacé click para elegir · JPG, PNG, WEBP</div>
+        <div class="file-drop__title">Arrastrá una foto, imagen o PDF acá</div>
+        <div class="file-drop__sub">o hacé click para elegir · JPG, PNG, WEBP, PDF</div>
         <div class="file-drop__name" id="io-file-name"></div>
       </div>` +
       `<div class="btn-row ocr-gap">
@@ -1994,8 +2020,17 @@ const ToolUI = (() => {
         <img id="io-preview-img" class="ocr-preview" alt="Vista previa de la imagen a escanear">
       </div>` +
       `<div id="io-info" class="ocr-gap" style="display:none">` +
-      label('Idioma del texto en la imagen', 'io-lang') +
+      label('Idioma del texto', 'io-lang') +
       sel('io-lang',[['spa','Español'],['eng','Inglés'],['por','Portugués'],['fra','Francés'],['deu','Alemán']]) +
+      `<div id="io-pdf-opts" class="ocr-gap" style="display:none">
+          <p id="io-pdf-pages" class="ocr-note"></p>
+          <div class="seg-tabs" role="group" aria-label="Páginas a escanear">
+            <button type="button" class="seg-tab active" id="io-scope-all" aria-pressed="true" onclick="ToolFn.ioSetScope('all')">Todas las páginas</button>
+            <button type="button" class="seg-tab" id="io-scope-sel" aria-pressed="false" onclick="ToolFn.ioSetScope('sel')">Elegir páginas</button>
+          </div>
+          <p id="io-sel-hint" class="ocr-note ocr-gap" style="display:none">✦ Tocá las miniaturas de las páginas que querés escanear</p>
+          <div id="io-thumbs" class="ocr-thumbs"></div>
+        </div>` +
       `<div class="btn-row"><button type="button" class="btn btn--touch" id="io-run" onclick="ToolFn.ioOCR()">🔍 Extraer texto</button></div>` +
       `</div>` +
       /* mientras procesa: barra de progreso real + skeleton con la forma del resultado
@@ -2316,6 +2351,18 @@ const ToolUI = (() => {
         <label style="margin:0;white-space:nowrap" for="ct-custom">Personalizado (min)</label>
         <input type="number" id="ct-custom" min="1" max="180" placeholder="ej: 10" oninput="ToolFn.ctSetCustom()">
       </div>`,
+
+    /* ── CRONÓMETRO + TEMPORIZADOR (fusión de 'timer' y 'countdown-timer', 2026-12-23) ──
+       Reusa los dos builders de arriba tal cual, cada uno en su pestaña: los ids
+       no chocan (timer-* / ct-*), así que ToolFn sigue funcionando sin cambios y
+       los dos pueden correr a la vez. */
+    'timer-combo': () =>
+      `<div class="seg-tabs" role="tablist" aria-label="Elegí cronómetro o temporizador" onkeydown="ToolFn.timerComboKey(event)">
+        <button type="button" class="seg-tab active" role="tab" id="tc-tab-sw" aria-selected="true" aria-controls="tc-panel-sw" onclick="ToolFn.timerComboTab('sw')">⏱️ Cronómetro</button>
+        <button type="button" class="seg-tab" role="tab" id="tc-tab-ct" aria-selected="false" aria-controls="tc-panel-ct" tabindex="-1" onclick="ToolFn.timerComboTab('ct')">🍅 Temporizador</button>
+      </div>` +
+      `<div role="tabpanel" id="tc-panel-sw" aria-labelledby="tc-tab-sw">${BUILDERS.timer()}</div>` +
+      `<div role="tabpanel" id="tc-panel-ct" aria-labelledby="tc-tab-ct" hidden>${BUILDERS['countdown-timer']()}</div>`,
 
     /* ── COLOR PALETTE GENERATOR ── */
     'palette-gen': () =>
@@ -5585,23 +5632,101 @@ const ToolFn = (() => {
   }
 
   // ── imagen a texto (OCR de fotos/imágenes) ──
-  let _ioFile = null;
+  // (2026-12-23) absorbió a la vieja "OCR — imagen a texto" (pdf-ocr): ahora
+  // también acepta PDFs escaneados, con elección de páginas.
+  let _ioFile = null, _ioPdf = null, _ioPagesTotal = 0, _ioScope = 'all', _ioSelected = new Set();
 
-  function ioLoad(inputId) {
+  const _ioIsPdf = f => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+
+  async function ioLoad(inputId) {
     const f = document.getElementById(inputId).files[0]; if (!f) return;
-    _ioFile = f;
+    _ioFile = f; _ioPdf = null; _ioPagesTotal = 0; _ioSelected = new Set();
     const nameEl = document.getElementById('io-file-name');
     if (nameEl) nameEl.textContent = inputId === 'io-camera' ? '📷 ' + f.name : f.name;
-    document.getElementById('io-preview-img').src = URL.createObjectURL(f);
-    document.getElementById('io-preview-wrap').style.display = 'block';
+    const isPdf = _ioIsPdf(f);
+    let pdfError = '';
+    const pdfOpts = document.getElementById('io-pdf-opts');
+    if (pdfOpts) pdfOpts.style.display = isPdf ? 'block' : 'none';
+    if (isPdf) {
+      document.getElementById('io-preview-wrap').style.display = 'none';
+      ioSetScope('all');
+      const thumbsEl = document.getElementById('io-thumbs');
+      thumbsEl.innerHTML = '';
+      document.getElementById('io-pdf-pages').textContent = 'Leyendo el PDF...';
+      try {
+        const pdfjs = await _loadPdfJs();
+        _ioPdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+        _ioPagesTotal = _ioPdf.numPages;
+        document.getElementById('io-pdf-pages').textContent = _ioPagesTotal === 1 ? '1 página' : `${_ioPagesTotal} páginas`;
+        for (let i = 1; i <= _ioPagesTotal; i++) {
+          const page = await _ioPdf.getPage(i);
+          const vp = page.getViewport({ scale: 0.25 });
+          const c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          c.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          // botón (no div) para que se pueda elegir con teclado; 52x70 > zona táctil mínima de 44x44
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pr-thumb';
+          btn.dataset.page = i;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', 'Página ' + i);
+          btn.style.cssText = 'width:52px;flex-shrink:0;padding:0;background:none;color:inherit;font:inherit';
+          btn.innerHTML = `<div class="pr-thumb__canvas-wrap" style="height:70px"></div><p class="pr-thumb__num">${i}</p>`;
+          btn.querySelector('.pr-thumb__canvas-wrap').appendChild(c);
+          btn.addEventListener('click', () => _ioToggleSelect(i, btn));
+          thumbsEl.appendChild(btn);
+        }
+      } catch (e) {
+        document.getElementById('io-pdf-pages').textContent = '❌ No se pudo leer el PDF';
+        _ioPdf = null;
+        pdfError = e?.message || 'archivo dañado o protegido';
+      }
+    } else {
+      document.getElementById('io-preview-img').src = URL.createObjectURL(f);
+      document.getElementById('io-preview-wrap').style.display = 'block';
+    }
     document.getElementById('io-info').style.display = 'block';
     document.getElementById('io-result').style.display = 'none';
     document.getElementById('io-result-copy').style.display = 'none';
     document.getElementById('io-dl').innerHTML = '';
+    if (pdfError) _ioPdfError(inputId, pdfError);
+  }
+
+  // error al abrir el PDF: mensaje en el área de resultado (aria-live) + reintentar la lectura
+  function _ioPdfError(inputId, msg) {
+    showResult('io-result', `⚠️ No pude leer el PDF: ${escHtml(msg)}. Puede estar dañado o protegido con contraseña.` + _retryBtn(`ToolFn.ioLoad('${inputId}')`), true);
+  }
+
+  function ioSetScope(scope) {
+    _ioScope = scope;
+    ['all','sel'].forEach(k => {
+      const b = document.getElementById('io-scope-' + k);
+      if (!b) return;
+      b.classList.toggle('active', k === scope);
+      b.setAttribute('aria-pressed', k === scope ? 'true' : 'false');
+    });
+    const hint = document.getElementById('io-sel-hint');
+    if (hint) hint.style.display = scope === 'sel' ? 'block' : 'none';
+    document.querySelectorAll('#io-thumbs .pr-thumb').forEach(b => {
+      b.classList.toggle('pr-thumb--selectable', scope === 'sel');
+      if (scope === 'all') { b.classList.remove('pr-thumb--selected'); b.setAttribute('aria-pressed', 'false'); }
+    });
+    if (scope === 'all') _ioSelected = new Set();
+  }
+
+  function _ioToggleSelect(pageNum, btn) {
+    if (_ioScope !== 'sel') return;
+    const on = !_ioSelected.has(pageNum);
+    if (on) _ioSelected.add(pageNum); else _ioSelected.delete(pageNum);
+    btn.classList.toggle('pr-thumb--selected', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 
   async function ioOCR() {
     if (!_ioFile) return;
+    if (_ioIsPdf(_ioFile) && !_ioPdf) { _ioPdfError('io-file', 'no se terminó de abrir'); return; }
     const resEl  = document.getElementById('io-result');
     const runBtn = document.getElementById('io-run');
     const wait   = document.getElementById('io-wait');
@@ -5628,27 +5753,47 @@ const ToolFn = (() => {
     try {
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js');
       const lang = document.getElementById('io-lang').value;
-      const imageUrl = URL.createObjectURL(_ioFile);
-      let announced = false;
-      const result = await Tesseract.recognize(imageUrl, lang, {
-        ...(IS_EXTENSION ? {
-          workerPath: 'libs/worker.min.js',
-          corePath: 'libs/tesseract-core',
-          langPath: 'libs/tesseract-lang',
-        } : {}),
-        logger: m => {
-          if (m.status === 'recognizing text') {
-            // el texto anunciado cambia una sola vez; el % va en la barra (aria-valuenow), no en aria-live
-            if (!announced) { lbl.textContent = 'Reconociendo el texto…'; announced = true; }
-            setPct(Math.round(m.progress * 100));
-          }
+      const isPdf = _ioIsPdf(_ioFile);
+      let pages = [null]; // null = la imagen sola
+      if (isPdf) {
+        pages = _ioScope === 'sel' ? [..._ioSelected].sort((x, y) => x - y) : Array.from({ length: _ioPagesTotal }, (_, i) => i + 1);
+        if (!pages.length) pages = [1];
+      }
+      const total = pages.length;
+      let text = '';
+      for (let idx = 0; idx < total; idx++) {
+        const pageNum = pages[idx];
+        // el texto anunciado (aria-live) cambia una vez por página; el % va en la barra (aria-valuenow)
+        lbl.textContent = isPdf ? `Leyendo la página ${pageNum} de ${_ioPagesTotal}…` : 'Reconociendo el texto…';
+        let imageUrl;
+        if (isPdf) {
+          const page = await _ioPdf.getPage(pageNum);
+          const vp = page.getViewport({ scale: 2 }); // más resolución = mejor lectura
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          imageUrl = canvas.toDataURL('image/png');
+        } else {
+          imageUrl = URL.createObjectURL(_ioFile);
         }
-      });
-      const text = result.data.text.trim();
+        const result = await Tesseract.recognize(imageUrl, lang, {
+          ...(IS_EXTENSION ? {
+            workerPath: 'libs/worker.min.js',
+            corePath: 'libs/tesseract-core',
+            langPath: 'libs/tesseract-lang',
+          } : {}),
+          logger: m => {
+            if (m.status === 'recognizing text') setPct(Math.round(((idx + m.progress) / total) * 100));
+          }
+        });
+        const pageText = result.data.text.trim();
+        if (pageText) text += (isPdf && total > 1 ? `[Página ${pageNum}]\n` : '') + pageText + '\n\n';
+      }
+      text = text.trim();
       done();
       if (!text) {
-        // estado vacío: no es un error de la página, pero se puede probar de nuevo con otro idioma o foto
-        showResult('io-result', 'No encontré texto en esta imagen. Probá con una foto más nítida y derecha, o elegí otro idioma y reintentá.' + _retryBtn('ToolFn.ioOCR()'), false);
+        // estado vacío: no es un error de la página, pero se puede probar de nuevo con otro idioma o archivo
+        showResult('io-result', (isPdf ? 'No encontré texto en esas páginas.' : 'No encontré texto en esta imagen.') + ' Probá con un archivo más nítido y derecho, o elegí otro idioma y reintentá.' + _retryBtn('ToolFn.ioOCR()'), false);
         Audio.error();
         return;
       }
@@ -5661,7 +5806,7 @@ const ToolFn = (() => {
       Audio.success();
     } catch(e) {
       done();
-      showResult('io-result', `⚠️ No se pudo escanear la imagen: ${escHtml(e?.message || 'error desconocido')}. La primera vez se descarga el lector de texto, así que revisá tu conexión.` + _retryBtn('ToolFn.ioOCR()'), true);
+      showResult('io-result', `⚠️ No se pudo escanear el archivo: ${escHtml(e?.message || 'error desconocido')}. La primera vez se descarga el lector de texto, así que revisá tu conexión.` + _retryBtn('ToolFn.ioOCR()'), true);
       Audio.error();
     }
   }
@@ -7714,6 +7859,29 @@ const ToolFn = (() => {
   }
 
   // ── color palette generator ──
+  // ── pestañas de "Cronómetro y temporizador" ──
+  function timerComboTab(which) {
+    ['sw','ct'].forEach(k => {
+      const tab = document.getElementById('tc-tab-' + k);
+      const panel = document.getElementById('tc-panel-' + k);
+      if (!tab || !panel) return;
+      const on = k === which;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+    });
+  }
+
+  // flechas izquierda/derecha entre pestañas (patrón de tablist accesible)
+  function timerComboKey(e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = document.getElementById('tc-tab-sw').getAttribute('aria-selected') === 'true' ? 'ct' : 'sw';
+    timerComboTab(next);
+    document.getElementById('tc-tab-' + next).focus();
+  }
+
   function _hexToHsl(hex) {
     const h = hex.replace('#','');
     const r = parseInt(h.slice(0,2),16)/255, g = parseInt(h.slice(2,4),16)/255, b = parseInt(h.slice(4,6),16)/255;
@@ -7814,7 +7982,7 @@ const ToolFn = (() => {
     heicPreview, heicConvert,
     collageLoad, collageSetGrid, collageSetStyle, collageDraw, collageExport,
     collageAddSticker, collageStickerResize, collageRemoveSticker,
-    ioLoad, ioOCR,
+    ioLoad, ioOCR, ioSetScope,
     pcmpLoad, pcmpSetMode, pcmpRun,
     pcropLoad, pcropShowPage, pcropReset, pcropClear, pcropSetScope, pcropQuickMargin, pcropExport,
     predLoad, predShowPage, predReset, predClearPage, predExport,
@@ -7824,6 +7992,7 @@ const ToolFn = (() => {
     pfsOpenSigPad, pfsSigClear, pfsSigCancel, pfsSigUse, pfsExport,
     unitCatChange, unitConvert, unitSwap,
     ctSetPreset, ctSetCustom, ctToggle, ctReset,
+    timerComboTab, timerComboKey,
     paletteGenerate,
   };
 })();
@@ -8099,6 +8268,7 @@ document.addEventListener('drop', e => {
     const [id, query] = hash.split('?');
     const tool = Tools.allTools().find(t => t.id === id);
     if (tool && !tool.soon) Tools.openTool(tool, new URLSearchParams(query || ''));
+    else if (!tool) Tools.openToolById(id); // herramienta retirada: abre la que la reemplaza o vuelve a la portada
   }
   function openFromUrl() { if (!openFromPath()) openFromHash(); }
   window.addEventListener('DOMContentLoaded', () => setTimeout(openFromUrl, 100));
