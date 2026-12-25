@@ -3919,6 +3919,7 @@ const ToolFn = (() => {
     _ctUpdateDisplay();
     const cb = document.getElementById('ct-start');
     if (cb && ctRunning) cb.textContent = 'Pausar';
+    else if (cb && ctMs > 0 && ctMs < ctTotalMs) cb.textContent = 'Continuar';
     if (ctRunning || (!timerRunning && ctMs !== ctTotalMs)) timerComboTab('ct');
   }
 
@@ -8417,7 +8418,8 @@ const ToolFn = (() => {
       Audio.click();
     } else {
       clearInterval(ctInterval); ctRunning = false;
-      btn.textContent = 'Iniciar';
+      // pausado a mitad de camino: el botón retoma, no arranca de cero
+      btn.textContent = 'Continuar';
       Audio.click();
     }
   }
