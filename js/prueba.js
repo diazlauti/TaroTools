@@ -1,7 +1,7 @@
 // SOLO PARA PROBAR — esta rama no se mergea. Carga archivos de ejemplo de /pruebas/
 // en el input de archivo de la herramienta abierta, sin tener que subir nada.
 (function () {
-  const FILES = ['foto.jpg','logo.png','fondo-liso.png','paisaje.webp','texto.png','foto.heic',
+  const FILES = ['foto.jpg','no-es-imagen.jpg','logo.png','fondo-liso.png','paisaje.webp','texto.png','foto.heic',
     'tres-paginas.pdf','dos-paginas.pdf','formulario.pdf','escaneado.pdf','apunte-con-fotos.pdf',
     'video.mp4','cancion.wav','cancion-128k.mp3'];
   const box = document.createElement('div');
