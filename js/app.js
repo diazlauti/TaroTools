@@ -2684,6 +2684,11 @@ const ToolFn = (() => {
     batchList.innerHTML = '';
     const f = files[0];
     _origFile = f;
+    if (_icNotImage(f)) {
+      document.getElementById('ic-previews').style.display = 'none';
+      showResult('ic-result', IC_BAD_FILE, true); Audio.error();
+      return;
+    }
     const url = URL.createObjectURL(f);
     const before = document.getElementById('ic-before');
     before.src = url;
@@ -2796,20 +2801,35 @@ const ToolFn = (() => {
     img.src = URL.createObjectURL(_origFile);
   }
 
+  const _icBase = name => name.replace(/\.[^.]+$/, '');
+  const _icNotImage = f => !/^image\//.test(f.type || '') && !/\.(jpe?g|png|webp)$/i.test(f.name);
+  const IC_BAD_FILE = '❌ Ese archivo no es una imagen. Probá con un JPG, PNG o WEBP.';
+
   function compressImg() {
     if (_icFiles && _icFiles.length > 1) { _compressBatch(); return; }
     if (!_origFile) return;
+    if (_icNotImage(_origFile)) { showResult('ic-result', IC_BAD_FILE, true); Audio.error(); return; }
     const q = document.getElementById('ic-q').value / 100;
     const img = new Image();
+    img.onerror = () => { showResult('ic-result', IC_BAD_FILE, true); Audio.error(); };
     img.onload = () => {
       const c = _drawOpaque(img);
       c.toBlob(blob => {
+        // nunca ofrecer un archivo más pesado que el original
+        if (blob.size >= _origFile.size) {
+          showResult('ic-result',
+            `⚠️ A ${Math.round(q * 100)}% de calidad pesaría ${fmtSize(blob.size)}, más que la original (${fmtSize(_origFile.size)}). ` +
+            'Ya está bastante liviana: bajá la calidad o quedate con la que tenés.');
+          return;
+        }
         const href = URL.createObjectURL(blob);
+        const name = _icBase(_origFile.name) + '-comprimida.jpg';
         const pct = Math.round((1 - blob.size / _origFile.size) * 100);
         showResult('ic-result',
-          `✅ ${fmtSize(_origFile.size)} → ${fmtSize(blob.size)} ${pct > 0 ? '<b style="color:var(--accent)">(-'+pct+'%)</b>' : ''}\n` +
-          `<a href="${href}" download="taro-compressed.jpg" class="dl-link">⬇️ Descargar imagen</a>`
+          `✅ ${fmtSize(_origFile.size)} → ${fmtSize(blob.size)} <b style="color:var(--accent)">(-${pct}%)</b>\n` +
+          `<a href="${href}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar imagen</a>`
         );
+        const a = document.createElement('a'); a.href = href; a.download = name; a.click();
         Audio.success();
       }, 'image/jpeg', q);
     };
@@ -2825,22 +2845,25 @@ const ToolFn = (() => {
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
       const zip = new JSZip();
       const usedNames = new Set();
-      let totalOrig = 0, totalOut = 0;
+      let totalOrig = 0, totalOut = 0, kept = 0;
       for (const f of _icFiles) {
-        const blob = await new Promise((resolve, reject) => {
+        if (_icNotImage(f)) throw new Error(`${f.name} no es una imagen (JPG, PNG o WEBP)`);
+        let blob = await new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => { const c = _drawOpaque(img); c.toBlob(resolve, 'image/jpeg', q); };
-          img.onerror = () => reject(new Error(`no se pudo procesar ${f.name}`));
+          img.onerror = () => reject(new Error(`no pudimos abrir ${f.name} como imagen`));
           img.src = URL.createObjectURL(f);
         });
+        // si comprimida pesa más, va la original tal cual (con su formato)
+        let name = f.name.replace(/\.[^.]+$/, '.jpg');
+        if (blob.size >= f.size) { blob = f; name = f.name; kept++; }
         totalOrig += f.size;
         totalOut += blob.size;
-        let name = f.name.replace(/\.[^.]+$/, '.jpg');
         if (usedNames.has(name)) {
-          const base = name.replace(/\.jpg$/, '');
+          const m = name.match(/^(.*?)(\.[^.]+)?$/);
           let i = 2;
-          while (usedNames.has(`${base}-${i}.jpg`)) i++;
-          name = `${base}-${i}.jpg`;
+          while (usedNames.has(`${m[1]}-${i}${m[2] || ''}`)) i++;
+          name = `${m[1]}-${i}${m[2] || ''}`;
         }
         usedNames.add(name);
         zip.file(name, blob);
@@ -2853,7 +2876,8 @@ const ToolFn = (() => {
       const pct = Math.round((1 - totalOut / totalOrig) * 100);
       showResult('ic-result',
         `✅ ${_icFiles.length} imágenes comprimidas · ${fmtSize(totalOrig)} → ${fmtSize(totalOut)} ${pct > 0 ? '<b style="color:var(--accent)">(-'+pct+'%)</b>' : ''}\n` +
-        `Se descargaron en un .zip`
+        `Se descargaron en un .zip` +
+        (kept ? `\n${kept === 1 ? '1 ya estaba liviana y quedó' : kept + ' ya estaban livianas y quedaron'} como estaba${kept === 1 ? '' : 'n'}.` : '')
       );
       Audio.success();
     } catch (e) {
