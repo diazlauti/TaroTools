@@ -2903,6 +2903,22 @@ const ToolFn = (() => {
     });
   }
 
+  // cuando el navegador no puede abrir lo que se eligió (no es una imagen, o es un formato
+  // como HEIC que Chrome no lee) avisamos en vez de no hacer nada
+  const IMG_OPEN_ERR = 'no es una imagen o es un formato que este navegador no abre (si es una foto HEIC del iPhone, pasala antes por «Convertir HEIC a JPG»)';
+  function _imgNameOk(prefix, f) {
+    const el = document.getElementById(prefix + '-name'); if (!el) return;
+    el.textContent = f.name; el.removeAttribute('role'); el.classList.remove('file-drop__name--err');
+  }
+  function _imgLoadFail(prefix, f, infoId) {
+    const el = document.getElementById(prefix + '-name');
+    const msg = `No se pudo abrir ${f.name}: ${IMG_OPEN_ERR}.`;
+    if (el) { el.textContent = msg; el.setAttribute('role', 'alert'); el.classList.add('file-drop__name--err'); }
+    else UI.showToast(msg);
+    if (infoId) { const info = document.getElementById(infoId); if (info) info.style.display = 'none'; }
+    Audio.error();
+  }
+
   function convertImg() {
     const files = document.getElementById('cv-file').files;
     const fmt = document.getElementById('cv-fmt').value;
@@ -2929,6 +2945,15 @@ const ToolFn = (() => {
           res.appendChild(a);
           Audio.success();
         }, fmt);
+      };
+      img.onerror = () => {
+        const p = document.createElement('p');
+        p.className = 'file-drop__name--err';
+        p.setAttribute('role', 'alert');
+        p.style.cssText = 'font-size:.78rem;margin:.3rem 0';
+        p.textContent = `⚠️ ${f.name}: ${IMG_OPEN_ERR}.`;
+        res.appendChild(p);
+        Audio.error();
       };
       img.src = URL.createObjectURL(f);
     });
@@ -2960,9 +2985,12 @@ const ToolFn = (() => {
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF(); let first = true;
+      const skipped = [];
       for (const f of Array.from(files)) {
         await new Promise(resolve => {
           const img = new Image();
+          // antes, una imagen que no abría dejaba el "generando" girando para siempre
+          img.onerror = () => { skipped.push(f.name); resolve(); };
           img.onload = () => {
             const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
             const ratio = Math.min(pw/img.width, ph/img.height);
@@ -2976,13 +3004,16 @@ const ToolFn = (() => {
         });
       }
       toggleLoader('ipdf-loader', false);
+      const ok = files.length - skipped.length;
+      if (!ok) throw new Error(`ninguno de los archivos se pudo abrir: ${IMG_OPEN_ERR}`);
       const blob = pdf.output('blob'), href = URL.createObjectURL(blob);
+      const note = skipped.length ? `<br><span class="file-drop__name--err" role="alert">⚠️ Quedaron afuera ${skipped.map(_escHtml).join(', ')}: ${IMG_OPEN_ERR}.</span>` : '';
       document.getElementById('ipdf-result').innerHTML =
-        `✅ PDF con ${files.length} página(s)<br><a href="${href}" download="taro-tools.pdf" class="dl-link">⬇️ Descargar PDF</a>`;
+        `✅ PDF con ${ok} página${ok === 1 ? '' : 's'}<br><a href="${href}" download="taro-tools.pdf" class="dl-link">⬇️ Descargar PDF</a>${note}`;
       Audio.success();
     } catch(e) {
       toggleLoader('ipdf-loader', false);
-      document.getElementById('ipdf-result').innerHTML = `<span style="color:#ff8899">Error: ${e.message}</span>`;
+      document.getElementById('ipdf-result').innerHTML = `<span class="file-drop__name--err" role="alert">Error: ${_escHtml(e.message)}</span>`;
       Audio.error();
     }
   }
@@ -4441,8 +4472,9 @@ const ToolFn = (() => {
 
   function bgLoad() {
     const f = document.getElementById('bg-file').files[0]; if (!f) return;
-    document.getElementById('bg-name').textContent = f.name;
+    _imgNameOk('bg', f);
     const img = new Image();
+    img.onerror = () => _imgLoadFail('bg', f);
     img.onload = () => {
       _bgImg = img;
       _bgMode = 'color'; _bgSelRect = null; _bgSelShape = 'rect'; _bgSelPath = null; _bgFinalPreview = null;
@@ -6636,8 +6668,9 @@ const ToolFn = (() => {
   function cropLoad() {
     const f = document.getElementById('ic2-file').files[0]; if (!f) return;
     _cropFile = f;
-    document.getElementById('ic2-name').textContent = f.name;
+    _imgNameOk('ic2', f);
     const img = document.getElementById('ic2-img');
+    img.onerror = () => _imgLoadFail('ic2', f, 'ic2-info');
     img.onload = () => {
       _cropImgEl = img;
       _cropRect = null;
@@ -6735,9 +6768,10 @@ const ToolFn = (() => {
   function rotLoad() {
     const f = document.getElementById('irt-file').files[0]; if (!f) return;
     _rotFile = f;
-    document.getElementById('irt-name').textContent = f.name;
+    _imgNameOk('irt', f);
     _rotAngle = 0; _rotFlipH = false; _rotFlipV = false;
     const img = new Image();
+    img.onerror = () => _imgLoadFail('irt', f, 'irt-info');
     img.onload = () => {
       _rotImg = img;
       document.getElementById('irt-info').style.display = 'block';
@@ -6856,8 +6890,9 @@ const ToolFn = (() => {
   function wmLoad() {
     const f = document.getElementById('wm-file').files[0]; if (!f) return;
     _wmFile = f;
-    document.getElementById('wm-name').textContent = f.name;
+    _imgNameOk('wm', f);
     const img = new Image();
+    img.onerror = () => _imgLoadFail('wm', f, 'wm-info');
     img.onload = () => {
       _wmImg = img;
       document.getElementById('wm-info').style.display = 'block';
@@ -7039,11 +7074,16 @@ const ToolFn = (() => {
       wrap.appendChild(thumb);
 
       const im = new Image();
-      im.onload = () => {
-        _clImgs[i] = im;
+      const done = () => {
         loaded++;
-        if (loaded === files.length) collageDraw();
+        if (loaded < files.length) return;
+        const bad = files.filter((_, k) => !_clImgs[k]).map(x => x.name);
+        _clImgs = _clImgs.filter(Boolean);
+        if (bad.length) UI.showToast(`${bad.length === 1 ? bad[0] + ' quedó' : bad.length + ' archivos quedaron'} afuera: no ${bad.length === 1 ? 'es una imagen' : 'son imágenes'} que el navegador pueda abrir`);
+        collageDraw();
       };
+      im.onload = () => { _clImgs[i] = im; done(); };
+      im.onerror = () => { _clImgs[i] = null; thumb.remove(); Audio.error(); done(); };
       im.src = url;
     });
   }
