@@ -2495,6 +2495,22 @@ const ToolFn = (() => {
     if (a && a.isConnected && !a.disabled) { a.focus(); a.click(); }
   }
 
+  // Las librerías (pdf-lib, pdf.js, el navegador) tiran errores en inglés y técnicos.
+  // Esto los pasa a algo que se entienda; si no reconoce el error, muestra el original.
+  // Devuelve texto plano (sin HTML): escaparlo si va a innerHTML.
+  function _errText(e, fallback) {
+    const m = String((e && e.message) || '');
+    const n = (e && e.name) || '';
+    if (n === 'PasswordException' || /encrypt|password/i.test(m)) return 'Este PDF tiene contraseña o restricciones: hay que sacárselas para poder usarlo.';
+    if (n === 'InvalidPDFException' || /No PDF header|Failed to parse PDF|Invalid PDF|Expected .* but got/i.test(m)) return 'Ese archivo no es un PDF o está dañado.';
+    if (/WinAnsi cannot encode/i.test(m)) return 'Hay un carácter que el PDF no puede escribir (por ejemplo un emoji). Sacalo y probá de nuevo.';
+    if (n === 'EncodingError' || /Unable to decode/i.test(m)) return 'El navegador no pudo leer ese archivo. Puede que no sea del tipo correcto o que el formato no lo soporte.';
+    if (/out of memory|Array buffer allocation|allocation failed|Invalid array length/i.test(m)) return 'El archivo es demasiado grande para procesarlo en este dispositivo. Probá con uno más chico o desde una compu.';
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Se cortó la conexión mientras se cargaba una parte de la herramienta. Revisá internet y probá de nuevo.';
+    return m || fallback || 'Algo salió mal. Probá de nuevo.';
+  }
+  const _errHtml = (e, fallback) => escHtml(_errText(e, fallback));
+
   function showResult(id, html, isError = false) {
     const el = document.getElementById(id); if (!el) return;
     el.style.display = 'block';
@@ -2883,7 +2899,7 @@ const ToolFn = (() => {
       );
       Audio.success();
     } catch (e) {
-      showResult('ic-result', '❌ ' + e.message, true);
+      showResult('ic-result', '❌ ' + _errHtml(e), true);
       Audio.error();
     }
     toggleLoader('ic-batch-loader', false);
@@ -3014,7 +3030,7 @@ const ToolFn = (() => {
       Audio.success();
     } catch(e) {
       toggleLoader('ipdf-loader', false);
-      document.getElementById('ipdf-result').innerHTML = `<span class="file-drop__name--err" role="alert">Error: ${_escHtml(e.message)}</span>`;
+      document.getElementById('ipdf-result').innerHTML = `<span class="file-drop__name--err" role="alert">❌ ${_errHtml(e)}</span>`;
       Audio.error();
     }
   }
@@ -3354,7 +3370,7 @@ const ToolFn = (() => {
       const copy = document.getElementById('pdf-result-copy'); if (copy) copy.style.display = 'none';
       const msg = e && e.name === 'PasswordException' ? 'Este PDF tiene contraseña: hay que sacársela para poder leerlo.'
         : e && e.name === 'InvalidPDFException' ? 'Ese archivo no es un PDF o está dañado.'
-        : escHtml(e.message);
+        : _errHtml(e);
       showResult('pdf-result', '❌ ' + msg, true); Audio.error();
     }
   }
@@ -5175,7 +5191,7 @@ const ToolFn = (() => {
       toggleLoader('pm-loader', false);
       showResult('pm-result', `✅ ${_pmFiles.length} PDFs combinados · ${fmtSize(blob.size)}`);
       Audio.success();
-    } catch(e) { toggleLoader('pm-loader',false); showResult('pm-result','❌ '+e.message,true); Audio.error(); }
+    } catch(e) { toggleLoader('pm-loader',false); showResult('pm-result','❌ '+_errHtml(e),true); Audio.error(); }
   }
 
   // ── pdf split ──
@@ -5302,7 +5318,7 @@ const ToolFn = (() => {
       toggleLoader('ps-loader', false);
       showResult('ps-result', `✅ ${pageNums.length} páginas exportadas${files.length > 3 ? ' en un .zip' : ''}`);
       Audio.success();
-    } catch(e) { toggleLoader('ps-loader',false); showResult('ps-result','❌ '+e.message,true); Audio.error(); }
+    } catch(e) { toggleLoader('ps-loader',false); showResult('ps-result','❌ '+_errHtml(e),true); Audio.error(); }
   }
 
   // ── pdf compress ──
@@ -5566,7 +5582,7 @@ const ToolFn = (() => {
     } catch (e) {
       toggleLoader('pc-loader', false);
       setTxt('⏳ comprimiendo PDF...');
-      showResult('pc-result', '❌ ' + escHtml(e.message || 'No se pudo comprimir este PDF.') + _retryBtn('ToolFn.pcCompress()'), true);
+      showResult('pc-result', '❌ ' + _errHtml(e, 'No se pudo comprimir este PDF.') + _retryBtn('ToolFn.pcCompress()'), true);
       Audio.error();
     } finally {
       if (btn) btn.disabled = false;
@@ -5679,7 +5695,7 @@ const ToolFn = (() => {
       Audio.success();
     } catch(e) {
       toggleLoader('pj-loader',false);
-      progressEl.textContent = '❌ ' + e.message;
+      progressEl.textContent = '❌ ' + _errText(e);
       Audio.error();
     }
   }
@@ -6011,7 +6027,7 @@ const ToolFn = (() => {
         showResult('pr-result', `✅ Espejo ${label} aplicado · ${pageNums.length} página${pageNums.length>1?'s':''}`);
       }
       Audio.success();
-    } catch(e) { toggleLoader('pr-loader',false); showResult('pr-result','❌ '+e.message,true); Audio.error(); }
+    } catch(e) { toggleLoader('pr-loader',false); showResult('pr-result','❌ '+_errHtml(e),true); Audio.error(); }
   }
   // ── pdf delete pages ──
   let _pdFile = null, _pdPagesTotal = 0, _pdSelected = new Set();
@@ -6095,7 +6111,7 @@ const ToolFn = (() => {
       toggleLoader('pd-loader', false);
       showResult('pd-result', `✅ ${toDelete.length} página${toDelete.length>1?'s':''} eliminada${toDelete.length>1?'s':''} · ${fmtSize(blob.size)}`);
       Audio.success();
-    } catch(e) { toggleLoader('pd-loader',false); showResult('pd-result','❌ '+e.message,true); Audio.error(); }
+    } catch(e) { toggleLoader('pd-loader',false); showResult('pd-result','❌ '+_errHtml(e),true); Audio.error(); }
   }
 
   // ── pdf ocr ──
@@ -6225,7 +6241,7 @@ const ToolFn = (() => {
       toggleLoader('po-loader', false);
       progressWrap.style.display = 'none';
       progress.textContent = '';
-      document.getElementById('po-result').textContent = '❌ ' + e.message;
+      document.getElementById('po-result').textContent = '❌ ' + _errText(e);
       document.getElementById('po-result').style.display = 'block';
       Audio.error();
     }
@@ -6888,7 +6904,7 @@ const ToolFn = (() => {
       const count = doc.getPageCount();
       document.getElementById('pn-pages-info').textContent = `${f.name} · ${count} página${count === 1 ? '' : 's'}`;
     } catch (e) {
-      document.getElementById('pn-pages-info').textContent = '❌ No se pudo leer el PDF: ' + e.message;
+      document.getElementById('pn-pages-info').textContent = '❌ ' + _errText(e);
     }
   }
 
@@ -6925,7 +6941,7 @@ const ToolFn = (() => {
       showResult('pn-result', `✅ Números agregados a las ${total} páginas`);
       Audio.success();
     } catch (e) {
-      showResult('pn-result', '❌ ' + e.message, true);
+      showResult('pn-result', '❌ ' + _errHtml(e), true);
       Audio.error();
     }
     if (btn) btn.disabled = false;
@@ -7919,7 +7935,7 @@ const ToolFn = (() => {
       Audio.success();
     } catch (e) {
       toggleLoader('pred-loader', false);
-      showResult('pred-result', '❌ ' + e.message, true);
+      showResult('pred-result', '❌ ' + _errHtml(e), true);
       Audio.error();
     }
   }
@@ -8551,7 +8567,7 @@ const ToolFn = (() => {
       Audio.success();
     } catch (e) {
       toggleLoader('pfs-loader', false);
-      showResult('pfs-result', '❌ ' + e.message, true);
+      showResult('pfs-result', '❌ ' + _errHtml(e), true);
       Audio.error();
     }
   }
