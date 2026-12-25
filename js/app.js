@@ -3304,7 +3304,10 @@ const ToolFn = (() => {
       Audio.success();
     } catch (e) {
       toggleLoader('ac-loader', false);
-      res.innerHTML = `<div class="result-area is-error">❌ ${escHtml(e.message || 'No se pudo leer este audio.')}${_retryBtn('ToolFn.compressAudio()')}</div>`;
+      // el navegador tira "Unable to decode audio data" en inglés cuando no es un audio que sepa leer
+      const bad = e && (e.name === 'EncodingError' || /decode/i.test(e.message || ''));
+      const msg = bad ? 'No se pudo leer ese archivo como audio: puede que no sea un audio o que tu navegador no entienda ese formato. Probá con MP3, WAV, M4A u OGG.' : (e.message || 'No se pudo leer este audio.');
+      res.innerHTML = `<div class="result-area is-error" role="alert">❌ ${escHtml(msg)}${bad ? '' : _retryBtn('ToolFn.compressAudio()')}</div>`;
       Audio.error();
     } finally {
       setTxt('⏳ procesando audio...');
