@@ -3180,6 +3180,8 @@ const ToolFn = (() => {
         _vcSetProgress(pct, 'Comprimiendo...');
       };
       ffmpeg.on('progress', onProgress);
+      if (!window.__fflogOn) { window.__fflogOn = 1; ffmpeg.on('log', ({ message }) => { (window.__fflog = window.__fflog || []).push(message); if (window.__fflog.length > 400) window.__fflog.shift(); }); }
+      window.__fflog = [];
 
       await ffmpeg.writeFile(inputName, await _ffmpegFetchFile(f));
 
