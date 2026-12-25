@@ -3118,18 +3118,27 @@ const ToolFn = (() => {
 
       _vcSetProgress(100, 'Listo');
       const pct = Math.round((1 - blob.size / f.size) * 100);
-      document.getElementById('vc-result').style.display = 'block';
-      document.getElementById('vc-result').innerHTML =
-        `✅ ${fmtSize(f.size)} → ${fmtSize(blob.size)} ${pct > 0 ? '<b style="color:var(--accent)">(-'+pct+'%)</b>' : ''}<br>` +
+      const res = document.getElementById('vc-result');
+      res.style.display = 'block';
+      res.className = 'result-area'; // por si antes había quedado en rojo por un error
+      // igual que con el audio: nunca ofrecer un archivo más pesado que el original
+      if (blob.size >= f.size) {
+        res.innerHTML = `Tu video ya estaba bien comprimido: con estos ajustes pesaría ${fmtSize(blob.size)}, ` +
+          `igual o más que el original (${fmtSize(f.size)}). Probá con una escala más chica o menos calidad, o quedate con el que tenés.`;
+        return;
+      }
+      const name = f.name.replace(/\.[^.]+$/, '') + '-comprimido.mp4';
+      res.innerHTML =
+        `✅ ${fmtSize(f.size)} → ${fmtSize(blob.size)} <b style="color:var(--accent)">(-${pct}%)</b><br>` +
         `<small style="color:var(--fg3)">MP4 · H.264 + AAC (con audio)</small><br>` +
-        `<a href="${URL.createObjectURL(blob)}" download="taro-comprimido.mp4" class="dl-link">⬇️ Descargar .MP4</a>`;
+        `<a href="${URL.createObjectURL(blob)}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar .MP4</a>`;
       Audio.success();
     } catch (e) {
       toggleLoader('vc-loader', false);
       document.getElementById('vc-result').style.display = 'block';
       document.getElementById('vc-result').className = 'result-area is-error';
       document.getElementById('vc-result').innerHTML =
-        `<span style="color:#ff8899">${_escHtml(e.message || 'Error desconocido al comprimir el video.')}</span><br>` +
+        `<span>❌ ${_escHtml(e.message || 'Error desconocido al comprimir el video.')}</span><br>` +
         `<small style="color:var(--fg3)">Podés volver a intentar con el botón de arriba — si el archivo es muy grande o el navegador se quedó sin memoria, probá con un video más corto o una escala menor.</small>`;
       Audio.error();
     } finally {
