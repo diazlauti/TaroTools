@@ -4417,9 +4417,12 @@ const ToolFn = (() => {
   }
 
   function _dropName(id) {
-    const file = document.getElementById(id)?.files?.[0];
+    const files = document.getElementById(id)?.files;
     const nameEl = document.getElementById(id + '-name');
-    if (nameEl && file) nameEl.textContent = file.name;
+    if (!nameEl || !files || !files.length) return;
+    // con varios archivos se ve cuántos son, no solo el primero
+    nameEl.textContent = files.length === 1 ? files[0].name
+      : `${files[0].name} y ${files.length - 1} más`;
   }
 
   // ── background remove (chroma-key local + selección manual) ──
