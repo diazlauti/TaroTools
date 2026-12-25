@@ -2248,7 +2248,7 @@ const ToolUI = (() => {
       const loaderHtml = loader('pfs-loader','⏳ generando PDF...');
       const resultHtml = result('pfs-result');
       return `<div id="pfs-upload-screen">` +
-        infoBox('Agregá texto y tu firma dibujada a mano sobre el PDF. Arrastrá cada elemento a donde quieras, ajustá tamaño, y al descargar queda aplanado — ya no se puede editar ni deshacer.') +
+        infoBox('Agregá texto y tu firma dibujada a mano sobre el PDF. Si el PDF trae campos para completar (formularios), te aparecen listos para escribir. Al descargar queda aplanado — ya no se puede editar ni deshacer.') +
         `<input type="file" id="pfs-file" accept="application/pdf" style="display:none" onchange="ToolFn.pfsLoad()" aria-hidden="true" tabindex="-1">
         <div class="file-drop" role="button" tabindex="0" aria-label="Elegí un PDF para rellenar y firmar" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('pfs-file').click()}" onclick="document.getElementById('pfs-file').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="event.preventDefault();this.classList.remove('drag-over');document.getElementById('pfs-file').files=event.dataTransfer.files;ToolFn.pfsLoad()">
           <div class="file-drop__icon">✍️</div>
@@ -2288,6 +2288,7 @@ const ToolUI = (() => {
                 </div>
               </div>
 
+              <div id="pfs-form" style="display:none;margin-bottom:.8rem"></div>
               <div id="pfs-elements-list" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.7rem"></div>
               <div class="btn-row">
                 <button class="btn btn--sec" onclick="ToolFn.pfsClearPage()">✕ Vaciar esta página</button>
@@ -5029,6 +5030,7 @@ const ToolFn = (() => {
   function resetToolState(type) {
     if (type === 'pdf-merge') _pmFiles = [];
     if (type === 'img-collage') { _clImgs = []; _clStickers = []; }
+    if (type === 'pdf-fill-sign') { _pfsForm = []; _pfsFocusField = -1; }
   }
 
   async function pmLoad() {
@@ -7936,6 +7938,110 @@ const ToolFn = (() => {
   let _pfsFile = null, _pfsDoc = null, _pfsPagesTotal = 0, _pfsCurrentPage = 1;
   let _pfsPageCanvas = null, _pfsSelectedIdx = -1;
   let _pfsElementsByPage = new Map(); // pageNum -> [{type:'text',fx,fy,fsize,text} | {type:'sig',fx,fy,fw,img,pngBytes}]
+  // campos de formulario que ya trae el PDF (AcroForm): {name,label,kind,page,rect,value,options,multiline,maxLen,touched}
+  let _pfsForm = [], _pfsFocusField = -1, _pfsViewport = null;
+
+  function _pfsFieldLabel(field, PDFName) {
+    // primero el texto de ayuda que puso quien armó el formulario (TU), si no el nombre limpio
+    try {
+      const tu = field.acroField.dict.get(PDFName.of('TU'));
+      const t = tu && (tu.decodeText ? tu.decodeText() : String(tu.value || ''));
+      if (t && t.trim()) return t.trim().slice(0, 80);
+    } catch (_) {}
+    const last = field.getName().split('.').pop().replace(/\[\d+\]$/, '');
+    const clean = last.replace(/[_-]+/g, ' ').replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, '$1 $2').trim();
+    return clean || 'Campo sin nombre';
+  }
+
+  async function _pfsReadForm(bytes) {
+    _pfsForm = []; _pfsFocusField = -1;
+    try {
+      const L = await _loadPdfLib();
+      const doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+      const form = doc.getForm();
+      const pages = doc.getPages();
+      const pageOf = widget => {
+        const ref = doc.context.getObjectRef(widget.dict);
+        const pRef = widget.P && widget.P();
+        let idx = pRef ? pages.findIndex(pg => pg.ref === pRef) : -1;
+        if (idx < 0 && ref) idx = pages.findIndex(pg => { const a = pg.node.Annots(); return a && a.asArray().some(x => x === ref); });
+        return idx < 0 ? 1 : idx + 1;
+      };
+      for (const field of form.getFields()) {
+        if (field.isReadOnly && field.isReadOnly()) continue;
+        let kind = null, value = '', options = null, multiline = false, maxLen = undefined;
+        if (field instanceof L.PDFTextField) {
+          kind = 'text'; value = field.getText() || ''; multiline = field.isMultiline(); maxLen = field.getMaxLength();
+        } else if (field instanceof L.PDFCheckBox) {
+          kind = 'check'; value = field.isChecked();
+        } else if (field instanceof L.PDFDropdown || field instanceof L.PDFOptionList) {
+          kind = 'choice'; options = field.getOptions(); value = (field.getSelected() || [])[0] || '';
+        } else if (field instanceof L.PDFRadioGroup) {
+          kind = 'radio'; options = field.getOptions(); value = field.getSelected() || '';
+        }
+        if (!kind) continue; // botones y campos de firma digital no se tocan
+        const widgets = field.acroField.getWidgets();
+        if (!widgets.length) continue;
+        const r = widgets[0].getRectangle();
+        _pfsForm.push({ name: field.getName(), label: _pfsFieldLabel(field, L.PDFName), kind, value, options, multiline, maxLen,
+          page: pageOf(widgets[0]), rect: [r.x, r.y, r.x + r.width, r.y + r.height], touched: false });
+      }
+      _pfsForm.sort((a, b) => a.page - b.page || b.rect[3] - a.rect[3] || a.rect[0] - b.rect[0]);
+    } catch (_) { _pfsForm = []; }
+    _pfsRenderForm();
+  }
+
+  function _pfsRenderForm() {
+    const wrap = document.getElementById('pfs-form');
+    if (!wrap) return;
+    if (!_pfsForm.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+    const multiPage = _pfsPagesTotal > 1;
+    wrap.style.display = 'block';
+    wrap.innerHTML = `<p style="font-size:.62rem;color:var(--fg3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:.4rem">Campos del formulario (${_pfsForm.length})</p>` +
+      `<div style="display:flex;flex-direction:column;gap:.5rem;max-height:340px;overflow:auto;padding-right:.2rem">` +
+      _pfsForm.map((f, i) => {
+        const id = `pfs-f${i}`;
+        const pg = multiPage ? ` <span style="color:var(--fg3);font-size:.68rem">· pág. ${f.page}</span>` : '';
+        const ev = `onfocus="ToolFn.pfsFocusField(${i})"`;
+        if (f.kind === 'check') {
+          return `<label for="${id}" style="display:flex;align-items:center;gap:.5rem;min-height:44px;margin:0;cursor:pointer"><input type="checkbox" id="${id}" ${f.value ? 'checked' : ''} ${ev} onchange="ToolFn.pfsSetField(${i},this.checked)"> ${_escHtml(f.label)}${pg}</label>`;
+        }
+        let input;
+        if (f.kind === 'choice' || f.kind === 'radio') {
+          const opts = ['', ...f.options.filter(o => o !== '')];
+          input = `<select id="${id}" ${ev} onchange="ToolFn.pfsSetField(${i},this.value)">` +
+            opts.map(o => `<option value="${_escHtml(o)}" ${o === f.value ? 'selected' : ''}>${o === '' ? '— elegí —' : _escHtml(o)}</option>`).join('') + `</select>`;
+        } else if (f.multiline) {
+          input = `<textarea id="${id}" rows="2" ${f.maxLen ? `maxlength="${f.maxLen}"` : ''} ${ev} oninput="ToolFn.pfsSetField(${i},this.value)">${_escHtml(f.value)}</textarea>`;
+        } else {
+          input = `<input type="text" id="${id}" value="${_escHtml(f.value)}" ${f.maxLen ? `maxlength="${f.maxLen}"` : ''} ${ev} oninput="ToolFn.pfsSetField(${i},this.value)">`;
+        }
+        return `<div><label for="${id}" style="margin-bottom:.2rem">${_escHtml(f.label)}${pg}</label>${input}</div>`;
+      }).join('') + `</div>`;
+  }
+
+  async function pfsFocusField(i) {
+    const f = _pfsForm[i]; if (!f) return;
+    _pfsFocusField = i;
+    if (f.page !== _pfsCurrentPage) await pfsShowPage(f.page);
+    else _pfsRedraw();
+  }
+
+  function pfsSetField(i, val) {
+    const f = _pfsForm[i]; if (!f) return;
+    f.value = val; f.touched = true;
+    _pfsRedraw();
+  }
+
+  // Helvetica de los PDF no sabe escribir emojis ni algunos símbolos: se sacan en vez de romper la descarga
+  function _pfsSafeText(font, str, dropped) {
+    try { font.encodeText(str); return str; } catch (_) {}
+    let out = '';
+    for (const ch of str) {
+      try { font.encodeText(ch); out += ch; } catch (_) { dropped.n++; }
+    }
+    return out;
+  }
 
   function _pfsElements() {
     if (!_pfsElementsByPage.has(_pfsCurrentPage)) _pfsElementsByPage.set(_pfsCurrentPage, []);
@@ -7946,6 +8052,8 @@ const ToolFn = (() => {
     const f = document.getElementById('pfs-file').files[0]; if (!f) return;
     _pfsFile = f;
     _pfsElementsByPage = new Map();
+    _pfsForm = []; _pfsFocusField = -1;
+    _pfsRenderForm();
     document.getElementById('pfs-filename').textContent = f.name;
     document.getElementById('pfs-upload-screen').style.display = 'none';
     document.getElementById('pfs-editor').style.display = 'block';
@@ -7972,6 +8080,8 @@ const ToolFn = (() => {
       thumbsEl.appendChild(wrap);
     }
     await pfsShowPage(1);
+    await _pfsReadForm(await f.arrayBuffer());
+    _pfsRedraw();
   }
 
   async function pfsShowPage(n) {
@@ -7986,6 +8096,7 @@ const ToolFn = (() => {
     c.width = vp.width; c.height = vp.height;
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     _pfsPageCanvas = c;
+    _pfsViewport = vp;
 
     const canvas = document.getElementById('pfs-canvas');
     canvas.width = c.width; canvas.height = c.height;
@@ -7997,6 +8108,8 @@ const ToolFn = (() => {
   function pfsReset() {
     _pfsFile = null; _pfsDoc = null; _pfsPagesTotal = 0; _pfsPageCanvas = null;
     _pfsElementsByPage = new Map(); _pfsSelectedIdx = -1;
+    _pfsForm = []; _pfsFocusField = -1; _pfsViewport = null;
+    _pfsRenderForm();
     document.getElementById('pfs-upload-screen').style.display = 'block';
     document.getElementById('pfs-editor').style.display = 'none';
     document.getElementById('pfs-file').value = '';
@@ -8137,6 +8250,34 @@ const ToolFn = (() => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(_pfsPageCanvas, 0, 0);
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9184d9';
+    if (_pfsViewport) {
+      _pfsForm.forEach((f, i) => {
+        if (f.page !== _pfsCurrentPage) return;
+        const [a, b, c2, d] = _pfsViewport.convertToViewportRectangle(f.rect);
+        const x = Math.min(a, c2), y = Math.min(b, d), w = Math.abs(c2 - a), h = Math.abs(d - b);
+        ctx.save();
+        ctx.fillStyle = i === _pfsFocusField ? 'rgba(145,132,217,.22)' : 'rgba(145,132,217,.10)';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = i === _pfsFocusField ? 2 : 1;
+        if (i !== _pfsFocusField) ctx.setLineDash([3, 3]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.setLineDash([]);
+        const shown = f.kind === 'check' ? (f.value ? '✓' : '') : String(f.value || '');
+        if (shown) {
+          const fs = f.kind === 'check' ? h * 0.85 : Math.max(8, Math.min(h * 0.62, 16 * _pfsViewport.scale));
+          ctx.font = `${fs}px Helvetica, Arial, sans-serif`;
+          ctx.fillStyle = '#1a1a1a';
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = f.kind === 'check' ? 'center' : 'left';
+          ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+          if (f.kind === 'check') ctx.fillText(shown, x + w / 2, y + h / 2);
+          else if (f.multiline) shown.split('\n').forEach((ln, k) => ctx.fillText(ln, x + 2, y + fs * (0.7 + k * 1.15)));
+          else ctx.fillText(shown, x + 2, y + h / 2);
+        }
+        ctx.restore();
+      });
+    }
     const els = _pfsElements();
     els.forEach((el, i) => {
       if (el.type === 'text') {
@@ -8276,13 +8417,38 @@ const ToolFn = (() => {
   async function pfsExport() {
     if (!_pfsFile) return;
     const totalEls = [..._pfsElementsByPage.values()].reduce((s, arr) => s + arr.length, 0);
-    if (!totalEls) { UI.showToast('agregá texto o una firma primero'); return; }
+    const filled = _pfsForm.filter(f => f.touched).length;
+    if (!totalEls && !filled) { UI.showToast(_pfsForm.length ? 'completá algún campo, o agregá texto o una firma' : 'agregá texto o una firma primero'); return; }
     toggleLoader('pfs-loader', true);
     try {
-      const { PDFDocument, StandardFonts, rgb } = await _loadPdfLib();
+      const L = await _loadPdfLib();
+      const { PDFDocument, StandardFonts, rgb } = L;
       const doc = await PDFDocument.load(await _pfsFile.arrayBuffer(), { ignoreEncryption: true });
       const font = await doc.embedFont(StandardFonts.Helvetica);
       const pages = doc.getPages();
+      const dropped = { n: 0 };
+
+      if (_pfsForm.length) {
+        const form = doc.getForm();
+        for (const f of _pfsForm) {
+          if (!f.touched) continue;
+          let field; try { field = form.getField(f.name); } catch (_) { continue; }
+          if (f.kind === 'text') {
+            let t = _pfsSafeText(font, String(f.value || ''), dropped);
+            if (f.maxLen) t = t.slice(0, f.maxLen);
+            field.setText(t || undefined);
+          } else if (f.kind === 'check') {
+            f.value ? field.check() : field.uncheck();
+          } else if (f.kind === 'choice') {
+            if (f.value) field.select(f.value); else field.clear();
+          } else if (f.kind === 'radio') {
+            if (f.value) field.select(f.value); else field.clear();
+          }
+        }
+        // aplanar: lo escrito queda fijo como el resto del PDF (igual que el texto y la firma)
+        try { form.updateFieldAppearances(font); form.flatten(); }
+        catch (_) { try { form.updateFieldAppearances(font); } catch (__) {} }
+      }
 
       for (let i = 1; i <= _pfsPagesTotal; i++) {
         const els = _pfsElementsByPage.get(i);
@@ -8294,7 +8460,7 @@ const ToolFn = (() => {
             const size = el.fsize * W;
             const x = el.fx * W;
             const y = H * (1 - el.fy);
-            page.drawText(el.text, { x, y, size, font, color: rgb(0.1, 0.1, 0.1) });
+            page.drawText(_pfsSafeText(font, el.text, dropped), { x, y, size, font, color: rgb(0.1, 0.1, 0.1) });
           } else {
             const w = el.fw * W;
             const iar = el.img.width / el.img.height;
@@ -8314,7 +8480,11 @@ const ToolFn = (() => {
       a.download = _outName(_pfsFile, 'firmado', 'pdf');
       a.click();
       toggleLoader('pfs-loader', false);
-      showResult('pfs-result', `✅ ${totalEls} elemento${totalEls === 1 ? '' : 's'} aplanado${totalEls === 1 ? '' : 's'} · ${fmtSize(blob.size)}`);
+      const parts = [];
+      if (filled) parts.push(`${filled} campo${filled === 1 ? '' : 's'} completado${filled === 1 ? '' : 's'}`);
+      if (totalEls) parts.push(`${totalEls} elemento${totalEls === 1 ? '' : 's'} agregado${totalEls === 1 ? '' : 's'}`);
+      const warn = dropped.n ? (dropped.n === 1 ? ' · se sacó 1 símbolo que el PDF no puede escribir (como un emoji)' : ` · se sacaron ${dropped.n} símbolos que el PDF no puede escribir (como emojis)`) : '';
+      showResult('pfs-result', `✅ ${parts.join(' y ')} · ${fmtSize(blob.size)}${warn}`);
       Audio.success();
     } catch (e) {
       toggleLoader('pfs-loader', false);
@@ -8577,7 +8747,7 @@ const ToolFn = (() => {
     prepLoad, prepExport,
     pfsLoad, pfsShowPage, pfsReset, pfsAddText, pfsClearPage,
     pfsUpdateText, pfsUpdateFontSize, pfsUpdateSigSize, pfsRemoveElement,
-    pfsOpenSigPad, pfsSigClear, pfsSigCancel, pfsSigUse, pfsExport,
+    pfsOpenSigPad, pfsSigClear, pfsSigCancel, pfsSigUse, pfsExport, pfsFocusField, pfsSetField,
     unitCatChange, unitConvert, unitSwap,
     ctSetPreset, ctSetCustom, ctToggle, ctReset,
     timerComboTab, timerComboKey,
