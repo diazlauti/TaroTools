@@ -5000,6 +5000,32 @@ const ToolFn = (() => {
     return window.pdfjsLib;
   }
 
+  // Abre el PDF elegido en un editor (dividir, comprimir, rotar, firmar...). Mientras
+  // carga, las miniaturas muestran su forma; si no se puede abrir (no es un PDF, está
+  // dañado o tiene contraseña) vuelve a la pantalla de subir y lo dice ahí mismo,
+  // en vez de quedar un editor vacío sin explicación.
+  function _pdfOpenMsg(e) {
+    if (e && e.name === 'PasswordException') return 'Este PDF tiene contraseña: hay que sacársela para poder abrirlo.';
+    if (e && e.name === 'InvalidPDFException') return 'Ese archivo no es un PDF o está dañado.';
+    return 'No se pudo abrir ese PDF. Probá con otro archivo.';
+  }
+  async function _openPdfForEditor(prefix, f, resetFn) {
+    const nameEl = document.getElementById(prefix + '-name');
+    if (nameEl) { nameEl.textContent = ''; nameEl.removeAttribute('role'); nameEl.classList.remove('file-drop__name--err'); }
+    const thumbs = document.getElementById(prefix + '-thumbs');
+    if (thumbs) thumbs.innerHTML = '<div class="pr-thumb pr-thumb--skel" aria-hidden="true"><div class="pr-thumb__skel"></div></div>'.repeat(3);
+    try {
+      const pdfjs = await _loadPdfJs();
+      return await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    } catch (e) {
+      resetFn();
+      if (nameEl) { nameEl.textContent = _pdfOpenMsg(e); nameEl.setAttribute('role', 'alert'); nameEl.classList.add('file-drop__name--err'); }
+      else UI.showToast(_pdfOpenMsg(e));
+      Audio.error();
+      return null;
+    }
+  }
+
   function _parsePageRanges(str, total) {
     const pages = new Set();
     str.split(',').forEach(part => {
@@ -5126,8 +5152,7 @@ const ToolFn = (() => {
     document.getElementById('ps-upload-screen').style.display = 'none';
     document.getElementById('ps-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    const pdf = await _openPdfForEditor('ps', f, psReset); if (!pdf) return;
     _psPagesTotal = pdf.numPages;
     document.getElementById('ps-pages-info').textContent = `${_psPagesTotal} páginas · ${fmtSize(f.size)}`;
 
@@ -5257,8 +5282,7 @@ const ToolFn = (() => {
     pcSetLevel();
     document.getElementById('pc-result').style.display = 'none';
 
-    const pdfjs = await _loadPdfJs();
-    const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    const pdf = await _openPdfForEditor('pc', f, pcReset); if (!pdf) return;
     document.getElementById('pc-pages-info').textContent = `${pdf.numPages} páginas`;
 
     const thumbsEl = document.getElementById('pc-thumbs');
@@ -5523,8 +5547,7 @@ const ToolFn = (() => {
     document.getElementById('pj-upload-screen').style.display = 'none';
     document.getElementById('pj-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    _pjPdfDoc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    _pjPdfDoc = await _openPdfForEditor('pj', f, pjReset); if (!_pjPdfDoc) return;
     _pjPages = _pjPdfDoc.numPages;
     document.getElementById('pj-pages-info').textContent = `${_pjPages} páginas · ${fmtSize(f.size)}`;
 
@@ -5722,8 +5745,7 @@ const ToolFn = (() => {
     document.getElementById('pr-upload-screen').style.display = 'none';
     document.getElementById('pr-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    const pdf = await _openPdfForEditor('pr', f, prReset); if (!pdf) return;
     _prPagesTotal = pdf.numPages;
     document.getElementById('pr-pages-info').textContent = `${_prPagesTotal} páginas · ${fmtSize(f.size)}`;
 
@@ -5965,8 +5987,7 @@ const ToolFn = (() => {
     document.getElementById('pd-upload-screen').style.display = 'none';
     document.getElementById('pd-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    const pdf = await _openPdfForEditor('pd', f, pdReset); if (!pdf) return;
     _pdPagesTotal = pdf.numPages;
     document.getElementById('pd-pages-info').textContent = `${_pdPagesTotal} páginas · ${fmtSize(f.size)}`;
 
@@ -7659,8 +7680,7 @@ const ToolFn = (() => {
     document.getElementById('pred-upload-screen').style.display = 'none';
     document.getElementById('pred-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    _predDoc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    _predDoc = await _openPdfForEditor('pred', f, predReset); if (!_predDoc) return;
     _predPagesTotal = _predDoc.numPages;
     document.getElementById('pred-pages-info').textContent = `${_predPagesTotal} página${_predPagesTotal === 1 ? '' : 's'} · ${fmtSize(f.size)}`;
 
@@ -8058,8 +8078,7 @@ const ToolFn = (() => {
     document.getElementById('pfs-upload-screen').style.display = 'none';
     document.getElementById('pfs-editor').style.display = 'block';
 
-    const pdfjs = await _loadPdfJs();
-    _pfsDoc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    _pfsDoc = await _openPdfForEditor('pfs', f, pfsReset); if (!_pfsDoc) return;
     _pfsPagesTotal = _pfsDoc.numPages;
     document.getElementById('pfs-pages-info').textContent = `${_pfsPagesTotal} página${_pfsPagesTotal === 1 ? '' : 's'} · ${fmtSize(f.size)}`;
 
