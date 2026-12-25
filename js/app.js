@@ -6908,6 +6908,22 @@ const ToolFn = (() => {
       : '';
   }
 
+  function _heicFallback(f, fmt) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        if (fmt === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+        ctx.drawImage(img, 0, 0);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('no se pudo convertir')), fmt, 0.92);
+      };
+      img.onerror = () => reject(new Error('no es una imagen'));
+      img.src = URL.createObjectURL(f);
+    });
+  }
+
   async function heicConvert() {
     const files = [...document.getElementById('hc-file').files];
     if (!files.length) return;
@@ -6929,7 +6945,12 @@ const ToolFn = (() => {
     let ok = 0;
     for (const f of files) {
       try {
-        const out = await heic2any({ blob: f, toType: fmt, quality: 0.92 });
+        // heic2any se cuelga con archivos que no son HEIC: si ya es JPG/PNG/WEBP
+        // se convierte directo con el navegador
+        const head = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+        const isHeif = String.fromCharCode(...head.subarray(4, 8)) === 'ftyp' &&
+          /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|msf1)$/.test(String.fromCharCode(...head.subarray(8, 12)));
+        const out = isHeif ? await heic2any({ blob: f, toType: fmt, quality: 0.92 }) : await _heicFallback(f, fmt);
         const blobs = Array.isArray(out) ? out : [out];
         blobs.forEach((blob, i) => {
           const suffix = blobs.length > 1 ? `_${i + 1}` : '';
@@ -6945,8 +6966,9 @@ const ToolFn = (() => {
         ok++;
       } catch (e) {
         const p = document.createElement('p');
-        p.style.cssText = 'font-size:.72rem;color:#ff8899;font-family:var(--mono);margin:.2rem 0';
-        p.textContent = `❌ ${f.name}: no se pudo convertir (¿es realmente un HEIC/HEIF?)`;
+        p.style.cssText = 'font-size:.72rem;color:var(--danger-fg);font-family:var(--mono);margin:.2rem 0';
+        p.setAttribute('role', 'alert');
+        p.textContent = `❌ ${f.name}: no se pudo convertir (no parece una foto HEIC, JPG ni PNG)`;
         res.appendChild(p);
       }
     }
