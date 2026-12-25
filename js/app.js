@@ -1751,7 +1751,7 @@ const ToolUI = (() => {
       `<textarea id="wc-input" placeholder="Pegá o escribí el texto..." style="min-height:120px"></textarea>` +
       `<div class="stats-row">
         <div class="stat-chip">Palabras: <b id="wc-w">0</b></div>
-        <div class="stat-chip">Chars: <b id="wc-c">0</b></div>
+        <div class="stat-chip">Caracteres: <b id="wc-c">0</b></div>
         <div class="stat-chip">Sin espacios: <b id="wc-cs">0</b></div>
         <div class="stat-chip">Líneas: <b id="wc-l">0</b></div>
         <div class="stat-chip">Párrafos: <b id="wc-p">0</b></div>
@@ -3166,7 +3166,7 @@ const ToolFn = (() => {
       args.push('-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', outputName);
 
       const ret = await ffmpeg.exec(args);
-      if (ret !== 0) throw new Error('ffmpeg no pudo procesar este video (código ' + ret + '). Puede estar corrupto o usar un formato no soportado.');
+      if (ret !== 0) throw new Error('No se pudo procesar este video. Puede estar dañado o usar un formato que no se soporta (probá con MP4, MOV o WEBM).');
 
       const data = await ffmpeg.readFile(outputName);
       const blob = new Blob([data.buffer], { type: 'video/mp4' });
@@ -3193,7 +3193,7 @@ const ToolFn = (() => {
       document.getElementById('vc-result').style.display = 'block';
       document.getElementById('vc-result').className = 'result-area is-error';
       document.getElementById('vc-result').innerHTML =
-        `<span>❌ ${_escHtml(e.message || 'Error desconocido al comprimir el video.')}</span><br>` +
+        `<span role="alert">❌ ${_errHtml(e, 'No se pudo comprimir el video.')}</span><br>` +
         `<small style="color:var(--fg3)">Podés volver a intentar con el botón de arriba — si el archivo es muy grande o el navegador se quedó sin memoria, probá con un video más corto o una escala menor.</small>`;
       Audio.error();
     } finally {
@@ -3748,13 +3748,22 @@ const ToolFn = (() => {
   }
 
   // ── word count ──
+  const _wcSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('es', { granularity: 'grapheme' }) : null;
+  function _wcChars(t) {
+    if (!t) return 0;
+    if (_wcSeg) { let n = 0; for (const _ of _wcSeg.segment(t)) n++; return n; }
+    return [...t].length;
+  }
+
   function updateWC() {
     const txt = document.getElementById('wc-input').value;
     const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
     const readSec = Math.ceil(words / 3.5);
     document.getElementById('wc-w').textContent  = words;
-    document.getElementById('wc-c').textContent  = txt.length;
-    document.getElementById('wc-cs').textContent = txt.replace(/\s/g,'').length;
+    // contar letras como las ve la persona: un emoji o una letra con tilde
+    // compuesta cuentan 1 (txt.length los contaba como 2 o más)
+    document.getElementById('wc-c').textContent  = _wcChars(txt);
+    document.getElementById('wc-cs').textContent = _wcChars(txt.replace(/\s/g,''));
     document.getElementById('wc-l').textContent  = txt ? txt.split('\n').length : 0;
     document.getElementById('wc-p').textContent  = txt.trim() ? txt.trim().split(/\n\s*\n/).length : 0;
     document.getElementById('wc-r').textContent  = readSec < 60 ? readSec+'s' : Math.ceil(readSec/60)+'min';
@@ -8616,7 +8625,11 @@ const ToolFn = (() => {
       ? _cFromTemp(_tempToC(val, from), to)
       : val * UNIT_DATA[cat].units[from] / UNIT_DATA[cat].units[to];
     // con coma decimal, como se escribe acá (37,77778 y no 37.77778)
-    out.value = (Math.round(result * 100000) / 100000).toLocaleString('es-AR', { maximumFractionDigits: 5, useGrouping: false });
+    // números muy chicos (1 mm en km = 0,000001) se redondeaban a 0: ahí se
+    // muestran con cifras significativas en vez de 5 decimales fijos
+    out.value = (result !== 0 && Math.abs(result) < 0.001)
+      ? result.toLocaleString('es-AR', { maximumSignificantDigits: 6, useGrouping: false })
+      : (Math.round(result * 100000) / 100000).toLocaleString('es-AR', { maximumFractionDigits: 5, useGrouping: false });
   }
 
   function unitSwap() {
