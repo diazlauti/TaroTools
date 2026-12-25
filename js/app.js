@@ -4468,6 +4468,13 @@ const ToolFn = (() => {
       : `${files[0].name} y ${files.length - 1} más`;
   }
 
+  // nombre de descarga a partir del archivo original: "apunte-rotado.pdf" en vez
+  // de "taro-rotated.pdf", así se encuentra fácil en Descargas
+  function _outName(file, suffix, ext) {
+    const base = file && file.name ? file.name.replace(/\.[^.]+$/, '') : 'taro';
+    return `${base}-${suffix}.${ext}`;
+  }
+
   // ── background remove (chroma-key local + selección manual) ──
   const BG_SEL_MIN_SIZE = 20, BG_SEL_HANDLE_R = 7, BG_SEL_HIT_R = 14, BG_SEL_FEATHER = 6;
   let _bgImg = null, _bgColor = null, _bgMode = 'color', _bgSelRect = null;
@@ -5208,7 +5215,7 @@ const ToolFn = (() => {
         const [page] = await newPdf.copyPages(srcPdf, [num-1]);
         newPdf.addPage(page);
         const bytes = await newPdf.save();
-        files.push({ name: `taro-pag${num}.pdf`, bytes });
+        files.push({ name: _outName(_psFile, `pag${num}`, 'pdf'), bytes });
       }
 
       // más de 3 archivos: los navegadores bloquean/preguntan ante muchas descargas
@@ -5219,7 +5226,7 @@ const ToolFn = (() => {
         files.forEach(f => zip.file(f.name, f.bytes));
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob);
-        a.download = 'taro-split.zip'; a.click();
+        a.download = _outName(_psFile, 'paginas', 'zip'); a.click();
       } else {
         for (const f of files) {
           const blob = new Blob([f.bytes], {type:'application/pdf'});
@@ -5578,11 +5585,11 @@ const ToolFn = (() => {
         await new Promise(resolve => {
           canvas.toBlob(blob => {
             const url = URL.createObjectURL(blob);
-            blobs.push({ blob, name: `taro-pag${i}.jpg` });
+            blobs.push({ blob, name: _outName(_pjFile, `pag${i}`, 'jpg') });
             const wrap = document.createElement('div');
             wrap.style.cssText = 'text-align:center';
             wrap.innerHTML = `<img src="${url}" alt="Página ${i} del PDF convertida a imagen" style="width:100%;border-radius:6px;border:1px solid var(--border)">
-              <a href="${url}" download="taro-pag${i}.jpg" style="display:block;font-size:.68rem;color:var(--accent);font-family:var(--mono);margin-top:.2rem">⬇️ pag ${i}</a>`;
+              <a href="${url}" download="${escHtml(_outName(_pjFile, `pag${i}`, 'jpg'))}" style="display:block;font-size:.68rem;color:var(--accent);font-family:var(--mono);margin-top:.2rem">⬇️ pag ${i}</a>`;
             previews.appendChild(wrap);
             resolve();
           }, 'image/jpeg', quality);
@@ -5591,7 +5598,7 @@ const ToolFn = (() => {
         if (!asZip) {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blobs[blobs.length-1].blob);
-          a.download = `taro-pag${i}.jpg`; a.click();
+          a.download = _outName(_pjFile, `pag${i}`, 'jpg'); a.click();
           await new Promise(r => setTimeout(r, 300));
         }
       }
@@ -5603,7 +5610,7 @@ const ToolFn = (() => {
         blobs.forEach(({ blob, name }) => zip.file(name, blob));
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob);
-        a.download = 'taro-jpg.zip'; a.click();
+        a.download = _outName(_pjFile, 'jpg', 'zip'); a.click();
       }
 
       toggleLoader('pj-loader', false);
@@ -5901,7 +5908,7 @@ const ToolFn = (() => {
         const bytes = await pdf.save();
         const blob = new Blob([bytes], {type:'application/pdf'});
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-        a.download = 'taro-rotated.pdf'; a.click();
+        a.download = _outName(_prFile, 'rotado', 'pdf'); a.click();
         toggleLoader('pr-loader', false);
         showResult('pr-result', `✅ ${pageNums.length} página${pageNums.length>1?'s':''} rotada${pageNums.length>1?'s':''} ${_prDeg}°`);
       } else {
@@ -5938,7 +5945,7 @@ const ToolFn = (() => {
         const bytes = await outPdf.save();
         const blob = new Blob([bytes], {type:'application/pdf'});
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-        a.download = 'taro-mirror.pdf'; a.click();
+        a.download = _outName(_prFile, 'espejado', 'pdf'); a.click();
         toggleLoader('pr-loader', false);
         const label = _prMode === 'mirror-h' ? 'horizontal' : 'vertical';
         showResult('pr-result', `✅ Espejo ${label} aplicado · ${pageNums.length} página${pageNums.length>1?'s':''}`);
@@ -6025,7 +6032,7 @@ const ToolFn = (() => {
       const bytes = await newPdf.save();
       const blob = new Blob([bytes], {type:'application/pdf'});
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'taro-edited.pdf'; a.click();
+      a.download = _outName(_pdFile, 'editado', 'pdf'); a.click();
       toggleLoader('pd-loader', false);
       showResult('pd-result', `✅ ${toDelete.length} página${toDelete.length>1?'s':''} eliminada${toDelete.length>1?'s':''} · ${fmtSize(blob.size)}`);
       Audio.success();
@@ -6736,7 +6743,7 @@ const ToolFn = (() => {
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-recortada.' + ext;
+      a.download = _outName(_cropFile, 'recortada', ext);
       a.click();
       Audio.success();
     }, mime, 0.92);
@@ -6800,7 +6807,7 @@ const ToolFn = (() => {
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-rotada.' + ext;
+      a.download = _outName(_rotFile, 'rotada', ext);
       a.click();
       Audio.success();
     }, mime, 0.92);
@@ -6852,7 +6859,7 @@ const ToolFn = (() => {
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-numerado.pdf';
+      a.download = _outName(_pnFile, 'numerado', 'pdf');
       a.click();
       showResult('pn-result', `✅ Números agregados a las ${total} páginas`);
       Audio.success();
@@ -6944,7 +6951,7 @@ const ToolFn = (() => {
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-marca-de-agua.' + ext;
+      a.download = _outName(_wmFile, 'marca-de-agua', ext);
       a.click();
       Audio.success();
     }, mime, 0.92);
@@ -7839,7 +7846,7 @@ const ToolFn = (() => {
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-redactado.pdf';
+      a.download = _outName(_predFile, 'tapado', 'pdf');
       a.click();
       toggleLoader('pred-loader', false);
       showResult('pred-result', `✅ ${rasterized} página${rasterized === 1 ? '' : 's'} con tapados (convertida${rasterized === 1 ? '' : 's'} a imagen) · ${_predPagesTotal - rasterized} sin tocar · ${fmtSize(blob.size)}`);
@@ -8304,7 +8311,7 @@ const ToolFn = (() => {
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-firmado.pdf';
+      a.download = _outName(_pfsFile, 'firmado', 'pdf');
       a.click();
       toggleLoader('pfs-loader', false);
       showResult('pfs-result', `✅ ${totalEls} elemento${totalEls === 1 ? '' : 's'} aplanado${totalEls === 1 ? '' : 's'} · ${fmtSize(blob.size)}`);
