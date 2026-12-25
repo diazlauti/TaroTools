@@ -3025,6 +3025,13 @@ const ToolFn = (() => {
     const crf = document.getElementById('vc-quality').value;
     const approxBps = (VC_QUALITY_APPROX_BPS[crf] || 1500000) * scale;
     const estimatedBytes = (approxBps * _vcDuration) / 8;
+    const f = document.getElementById('vc-file')?.files?.[0];
+    // un video que ya es liviano no se achica con calidad alta: se avisa antes de
+    // que la persona espere la compresión para nada
+    if (f && estimatedBytes >= f.size) {
+      el.textContent = `Este video ya es liviano (${fmtSize(f.size)}): con estos ajustes probablemente no se achique. Probá con menos escala o calidad.`;
+      return;
+    }
     el.textContent = `Tamaño estimado: ~${fmtSize(estimatedBytes)} (aproximado, depende del contenido del video)`;
   }
 
