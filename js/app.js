@@ -3953,6 +3953,7 @@ const ToolFn = (() => {
       document.getElementById('ir-info').style.display = 'block';
       irPreviewLive();
     };
+    img.onerror = () => { UI.showToast('ese archivo no es una imagen: probá con un JPG, PNG o WEBP'); Audio.error(); };
     img.src = URL.createObjectURL(f);
   }
 
@@ -4047,16 +4048,23 @@ const ToolFn = (() => {
     if (!_irOrig) return;
     const { w, h } = _irGetDims();
     const doCompress = document.getElementById('ir-compress').checked;
-    const q    = doCompress ? (parseInt(document.getElementById('ir-q').value) / 100) : 0.95;
-    const mime = doCompress ? 'image/jpeg' : 'image/png';
-    const ext  = doCompress ? 'jpg' : 'png';
+    // sin "Comprimir" se mantiene el formato original (una foto JPG no pasa a
+    // ser un PNG que pesa varias veces más); PNG/GIF/otros salen como PNG
+    const srcType = (_irFile && _irFile.type) || '';
+    const keep = srcType === 'image/jpeg' ? ['image/jpeg', 'jpg'] : srcType === 'image/webp' ? ['image/webp', 'webp'] : ['image/png', 'png'];
+    const [mime, ext] = doCompress ? ['image/jpeg', 'jpg'] : keep;
+    const q = doCompress ? (parseInt(document.getElementById('ir-q').value) / 100) : 0.92;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
-    c.getContext('2d').drawImage(_irOrig, 0, 0, w, h);
+    const ctx = c.getContext('2d');
+    if (mime === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); } // JPG no tiene transparencia
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(_irOrig, 0, 0, w, h);
     c.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `taro-resize-${w}x${h}.${ext}`;
+      const base = _irFile ? _irFile.name.replace(/\.[^.]+$/, '') : 'imagen';
+      a.download = `${base}-${w}x${h}.${ext}`;
       a.click();
       Audio.success();
     }, mime, q);
