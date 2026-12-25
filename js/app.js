@@ -808,6 +808,7 @@ const Tools = (() => {
       }
     }
     if (tool.type === 'timer-combo') ToolFn.timerSyncUI();
+    if (!remembered) ToolFn.resetToolState(tool.type);
     if (tool.type === 'pwd-gen' && !remembered) ToolFn.pwdGenerate();
     if (tool.type === 'unit-conv' && !remembered) ToolFn.unitCatChange();
     if (tool.type === 'aud-compress' && !remembered) ToolFn.acSetLevel();
@@ -4969,15 +4970,30 @@ const ToolFn = (() => {
     return { dataUrl: c.toDataURL('image/jpeg', 0.7), pages: pdf.numPages };
   }
 
+  // Estado que vive fuera del HTML del modal: si la herramienta se abre de cero
+  // (no restaurada), se limpia, para que no se cuelen archivos de una vez anterior
+  // que ya no se ven (ej. PDFs viejos que entraban al combinar).
+  function resetToolState(type) {
+    if (type === 'pdf-merge') _pmFiles = [];
+    if (type === 'img-collage') { _clImgs = []; _clStickers = []; }
+  }
+
   async function pmLoad() {
     const files = [...document.getElementById('pm-files').files];
     if (!files.length) return;
-    // append new files
+    // append new files (los que no se pueden abrir como PDF no entran a la lista)
+    const bad = [];
     for (const f of files) {
-      const { dataUrl, pages } = await _pmThumb(f).catch(() => ({ dataUrl: null, pages: '?' }));
-      _pmFiles.push({ file: f, dataUrl, pages });
+      const thumb = await _pmThumb(f).catch(() => null);
+      if (!thumb) { bad.push(f.name); continue; }
+      _pmFiles.push({ file: f, dataUrl: thumb.dataUrl, pages: thumb.pages });
     }
+    document.getElementById('pm-files').value = ''; // así se puede volver a elegir el mismo archivo
     pmRenderList();
+    if (bad.length) {
+      showResult('pm-result', `❌ ${bad.map(escHtml).join(', ')}: no ${bad.length === 1 ? 'es un PDF o está dañado' : 'son PDFs o están dañados'}, así que no ${bad.length === 1 ? 'se sumó' : 'se sumaron'}.`, true);
+      Audio.error();
+    }
   }
 
   function pmRenderList() {
@@ -8433,7 +8449,7 @@ const ToolFn = (() => {
   }
 
   return {
-    retryLast, timerSyncUI,
+    retryLast, timerSyncUI, resetToolState,
     previewImg, onQualityChange, compressImg, icApplyTarget,
     previewConvertFiles, convertImg,
     previewPdfFiles, imgToPdf,
