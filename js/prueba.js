@@ -2,7 +2,7 @@
 // en el input de archivo de la herramienta abierta, sin tener que subir nada.
 (function () {
   const FILES = ['foto.jpg','logo.png','fondo-liso.png','paisaje.webp','texto.png','foto.heic',
-    'tres-paginas.pdf','dos-paginas.pdf','formulario.pdf','escaneado.pdf','apunte-con-fotos.pdf',
+    'tres-paginas.pdf','dos-paginas.pdf','formulario.pdf','formulario-completo.pdf','escaneado.pdf','apunte-con-fotos.pdf',
     'video.mp4','cancion.wav','cancion-128k.mp3'];
   const box = document.createElement('div');
   box.id = 'tt-prueba';
