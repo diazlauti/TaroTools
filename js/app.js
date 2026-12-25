@@ -3010,7 +3010,7 @@ const ToolFn = (() => {
       const blob = pdf.output('blob'), href = URL.createObjectURL(blob);
       const note = skipped.length ? `<br><span class="file-drop__name--err" role="alert" style="font-size:.78rem">⚠️ Quedaron afuera ${skipped.map(_escHtml).join(', ')}: ${IMG_OPEN_ERR}.</span>` : '';
       document.getElementById('ipdf-result').innerHTML =
-        `✅ PDF con ${ok} página${ok === 1 ? '' : 's'}<br><a href="${href}" download="taro-tools.pdf" class="dl-link">⬇️ Descargar PDF</a>${note}`;
+        `✅ PDF con ${ok} página${ok === 1 ? '' : 's'}<br><a href="${href}" download="${_escHtml(_outName(files[0], 'imagenes', 'pdf'))}" class="dl-link">⬇️ Descargar PDF</a>${note}`;
       Audio.success();
     } catch(e) {
       toggleLoader('ipdf-loader', false);
@@ -3104,7 +3104,7 @@ const ToolFn = (() => {
     const f = document.getElementById('vc-file').files[0]; if (!f) return;
     if (IS_EXTENSION) {
       document.getElementById('vc-result').innerHTML =
-        `<span style="color:#ff8899">Esta herramienta no está disponible dentro de la extensión — abrila en <a href="${SITE_BASE}" target="_blank">tarotools.is-a.dev</a>.</span>`;
+        `<span style="color:var(--danger-fg)">Esta herramienta no está disponible dentro de la extensión — abrila en <a href="${SITE_BASE}" target="_blank">tarotools.is-a.dev</a>.</span>`;
       document.getElementById('vc-result').style.display = 'block';
       return;
     }
@@ -4509,12 +4509,13 @@ const ToolFn = (() => {
 
   // ── background remove (chroma-key local + selección manual) ──
   const BG_SEL_MIN_SIZE = 20, BG_SEL_HANDLE_R = 7, BG_SEL_HIT_R = 14, BG_SEL_FEATHER = 6;
-  let _bgImg = null, _bgColor = null, _bgMode = 'color', _bgSelRect = null;
+  let _bgFile = null, _bgImg = null, _bgColor = null, _bgMode = 'color', _bgSelRect = null;
   let _bgSelShape = 'rect', _bgSelPath = null, _bgFinalPreview = null;
 
   function bgLoad() {
     const f = document.getElementById('bg-file').files[0]; if (!f) return;
     _imgNameOk('bg', f);
+    _bgFile = f;
     const img = new Image();
     img.onerror = () => _imgLoadFail('bg', f);
     img.onload = () => {
@@ -5002,7 +5003,7 @@ const ToolFn = (() => {
       c.toBlob(blob => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'taro-sin-fondo.png';
+        a.download = _outName(_bgFile, 'sin-fondo', 'png');
         a.click();
         Audio.success();
       }, 'image/png');
@@ -5011,7 +5012,7 @@ const ToolFn = (() => {
     document.getElementById('bg-canvas').toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'taro-sin-fondo.png';
+      a.download = _outName(_bgFile, 'sin-fondo', 'png');
       a.click();
       Audio.success();
     }, 'image/png');
@@ -5167,7 +5168,7 @@ const ToolFn = (() => {
       const bytes = await merged.save();
       const blob = new Blob([bytes], { type:'application/pdf' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'taro-merged.pdf'; a.click();
+      a.download = _outName(_pmFiles[0].file, 'unido', 'pdf'); a.click();
       toggleLoader('pm-loader', false);
       showResult('pm-result', `✅ ${_pmFiles.length} PDFs combinados · ${fmtSize(blob.size)}`);
       Audio.success();
