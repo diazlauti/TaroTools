@@ -3277,7 +3277,9 @@ const ToolFn = (() => {
       for (let i = 1; i <= pdf.numPages; i++) {
         const pg = await pdf.getPage(i);
         const ct = await pg.getTextContent();
-        text += ct.items.map(s => s.str).join(' ') + '\n\n';
+        // respeta los saltos de línea del PDF (antes salía toda la página en un solo párrafo)
+        text += ct.items.map(s => s.str + (s.hasEOL ? '\n' : ' ')).join('')
+          .replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').trim() + '\n\n';
       }
       toggleLoader('pdf-loader', false);
       result.style.display = 'block';
@@ -3298,7 +3300,10 @@ const ToolFn = (() => {
     } catch(e) {
       toggleLoader('pdf-loader', false);
       const copy = document.getElementById('pdf-result-copy'); if (copy) copy.style.display = 'none';
-      showResult('pdf-result', '❌ ' + escHtml(e.message), true); Audio.error();
+      const msg = e && e.name === 'PasswordException' ? 'Este PDF tiene contraseña: hay que sacársela para poder leerlo.'
+        : e && e.name === 'InvalidPDFException' ? 'Ese archivo no es un PDF o está dañado.'
+        : escHtml(e.message);
+      showResult('pdf-result', '❌ ' + msg, true); Audio.error();
     }
   }
 
