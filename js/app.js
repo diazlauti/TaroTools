@@ -4148,36 +4148,140 @@ const ToolFn = (() => {
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
       c.getContext('2d').drawImage(img, 0, 0);
-      c.toBlob(blob => {
+      c.toBlob(async blob => {
         document.getElementById('mr-after').src = URL.createObjectURL(blob);
         document.getElementById('mr-after').style.opacity = '1';
-        document.getElementById('mr-clean-size').textContent = fmtSize(blob.size);
+        // el tamaño que se muestra es el del archivo que de verdad se va a bajar
+        let size = blob.size;
+        try {
+          const buf = await f.arrayBuffer();
+          const ll = f.type === 'image/jpeg' ? _stripJpeg(buf) : f.type === 'image/png' ? _stripPng(buf)
+            : f.type === 'image/webp' ? _stripWebp(buf) : null;
+          if (ll) size = ll.size;
+        } catch (e) {}
+        document.getElementById('mr-clean-size').textContent = fmtSize(size);
       }, f.type || 'image/jpeg', 0.95);
     };
     img.src = url;
     document.getElementById('mr-info').style.display = 'block';
   }
 
-  function mrProcess() {
+  // Borrado sin recomprimir: en JPG se sacan los bloques de metadatos (EXIF/GPS,
+  // XMP, IPTC, comentarios) y en PNG los chunks de texto/EXIF; los píxeles quedan
+  // idénticos, sin perder calidad. Se conservan JFIF, el perfil de color (ICC) y
+  // el bloque Adobe porque cambian cómo se ven los colores.
+  function _jpgOrientation(view, start, len) {
+    // APP1 "Exif\0\0" + TIFF; busca el tag 0x0112 en el IFD0
+    try {
+      if (view.getUint32(start) !== 0x45786966) return 1;
+      const t = start + 6, le = view.getUint16(t) === 0x4949;
+      const ifd = t + view.getUint32(t + 4, le), n = view.getUint16(ifd, le);
+      for (let i = 0; i < n; i++) {
+        const e = ifd + 2 + i * 12;
+        if (e + 12 > start + len) break;
+        if (view.getUint16(e, le) === 0x0112) return view.getUint16(e + 8, le);
+      }
+    } catch (e) {}
+    return 1;
+  }
+
+  function _stripJpeg(buf) {
+    const view = new DataView(buf), bytes = new Uint8Array(buf);
+    if (view.getUint16(0) !== 0xFFD8) return null;
+    const parts = [bytes.subarray(0, 2)];
+    let off = 2, orientation = 1;
+    while (off + 4 <= bytes.length) {
+      if (bytes[off] !== 0xFF) return null;
+      const marker = bytes[off + 1];
+      if (marker === 0xDA) { parts.push(bytes.subarray(off)); break; } // SOS: de acá en más es la imagen
+      const len = view.getUint16(off + 2);
+      const seg = bytes.subarray(off, off + 2 + len);
+      const sig = String.fromCharCode(...bytes.subarray(off + 4, off + 4 + 11));
+      if (marker === 0xE1) orientation = Math.max(orientation, _jpgOrientation(view, off + 4, len - 2));
+      const keep = marker === 0xE0 || marker === 0xEE || (marker === 0xE2 && sig.startsWith('ICC_PROFILE')) ||
+        !((marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE);
+      if (keep) parts.push(seg);
+      off += 2 + len;
+    }
+    // si la foto dependía del EXIF para verse derecha, sacarlo la dejaría girada
+    if (orientation !== 1) return null;
+    return new Blob(parts, { type: 'image/jpeg' });
+  }
+
+  function _stripPng(buf) {
+    const view = new DataView(buf), bytes = new Uint8Array(buf);
+    if (view.getUint32(0) !== 0x89504E47) return null;
+    const drop = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME']);
+    const parts = [bytes.subarray(0, 8)];
+    let off = 8;
+    while (off + 12 <= bytes.length) {
+      const len = view.getUint32(off);
+      const type = String.fromCharCode(...bytes.subarray(off + 4, off + 8));
+      if (!drop.has(type)) parts.push(bytes.subarray(off, off + 12 + len));
+      off += 12 + len;
+      if (type === 'IEND') break;
+    }
+    return new Blob(parts, { type: 'image/png' });
+  }
+
+  function _stripWebp(buf) {
+    const view = new DataView(buf), bytes = new Uint8Array(buf);
+    const tag = o => String.fromCharCode(...bytes.subarray(o, o + 4));
+    if (tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return null;
+    const parts = [];
+    let off = 12, vp8x = null;
+    while (off + 8 <= bytes.length) {
+      const t = tag(off), len = view.getUint32(off + 4, true);
+      const end = off + 8 + len + (len & 1); // los chunks van alineados a par
+      if (t !== 'EXIF' && t !== 'XMP ') {
+        const chunk = bytes.slice(off, Math.min(end, bytes.length));
+        if (t === 'VP8X') vp8x = chunk;
+        parts.push(chunk);
+      }
+      off = end;
+    }
+    if (vp8x) vp8x[8] &= ~0x0C; // apaga las banderas de EXIF y XMP
+    const body = parts.reduce((n, p) => n + p.length, 0);
+    const head = new Uint8Array(12);
+    head.set(bytes.subarray(0, 12));
+    new DataView(head.buffer).setUint32(4, body + 4, true);
+    return new Blob([head, ...parts], { type: 'image/webp' });
+  }
+
+  async function mrProcess() {
     if (!_mrFile) return;
+    const f = _mrFile;
+    const base = f.name.replace(/\.[^.]+$/, '');
+    const done = (blob, ext, lossless) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${base}-sin-datos.${ext}`;
+      a.click();
+      document.getElementById('mr-result').innerHTML =
+        `<div class="result-area" role="status">✅ Metadatos eliminados · ${fmtSize(f.size)} → ${fmtSize(blob.size)}` +
+        (lossless ? ' · sin perder calidad' : '') + '</div>';
+      Audio.success();
+    };
+    try {
+      const buf = await f.arrayBuffer();
+      const lossless = f.type === 'image/jpeg' ? _stripJpeg(buf) : f.type === 'image/png' ? _stripPng(buf)
+        : f.type === 'image/webp' ? _stripWebp(buf) : null;
+      if (lossless) { done(lossless, { 'image/png': 'png', 'image/webp': 'webp' }[f.type] || 'jpg', true); return; }
+    } catch (e) { /* si algo raro pasa, se cae al método de siempre */ }
     const img = new Image();
+    img.onerror = () => {
+      document.getElementById('mr-result').innerHTML =
+        '<div class="result-area is-error" role="alert">❌ No pudimos abrir ese archivo como imagen. Probá con un JPG, PNG o WEBP.</div>';
+      Audio.error();
+    };
     img.onload = () => {
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
       c.getContext('2d').drawImage(img, 0, 0);
-      const mime = _mrFile.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      const ext  = _mrFile.type === 'image/png' ? 'png' : 'jpg';
-      c.toBlob(blob => {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'taro-clean.' + ext;
-        a.click();
-        document.getElementById('mr-result').innerHTML =
-          `<div class="result-area">✅ Metadatos eliminados · ${fmtSize(_mrFile.size)} → ${fmtSize(blob.size)}</div>`;
-        Audio.success();
-      }, mime, 0.95);
+      const [mime, ext] = f.type === 'image/png' ? ['image/png', 'png'] : f.type === 'image/webp' ? ['image/webp', 'webp'] : ['image/jpeg', 'jpg'];
+      c.toBlob(blob => done(blob, ext, false), mime, 0.95);
     };
-    img.src = URL.createObjectURL(_mrFile);
+    img.src = URL.createObjectURL(f);
   }
 
   // ── favicon gen ──
