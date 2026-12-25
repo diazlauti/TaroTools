@@ -6303,12 +6303,16 @@ const ToolFn = (() => {
             if (m.status === 'recognizing text') setPct(Math.round(((idx + m.progress) / total) * 100));
           }
         });
-        const pageText = result.data.text.trim();
+        // en una foto sin letras Tesseract "lee" símbolos sueltos con muy poca
+        // confianza: eso no es texto, se descarta en vez de mostrarlo
+        const conf = typeof result.data.confidence === 'number' ? result.data.confidence : 100;
+        const pageText = conf >= 40 ? result.data.text.trim() : '';
         if (pageText) text += (isPdf && total > 1 ? `[Página ${pageNum}]\n` : '') + pageText + '\n\n';
+        else if (isPdf && total > 1) text += `[Página ${pageNum}]\n(sin texto)\n\n`;
       }
       text = text.trim();
       done();
-      if (!text) {
+      if (!text.replace(/\[Página \d+\]\n\(sin texto\)/g, '').trim()) {
         // estado vacío: no es un error de la página, pero se puede probar de nuevo con otro idioma o archivo
         showResult('io-result', (isPdf ? 'No encontré texto en esas páginas.' : 'No encontré texto en esta imagen.') + ' Probá con un archivo más nítido y derecho, o elegí otro idioma y reintentá.' + _retryBtn('ToolFn.ioOCR()'), false);
         Audio.error();
