@@ -3116,6 +3116,40 @@ const ToolFn = (() => {
     if (lblEl && label) lblEl.textContent = label;
   }
 
+  // Lee lo que ffmpeg dice del archivo de entrada (pistas, duración, fps) para
+  // elegir a mano qué pistas usar. Los videos del iPhone traen pistas extra
+  // (metadatos, y en los modelos nuevos audio espacial "apac" que ffmpeg no
+  // puede leer); dejar que ffmpeg elija solo puede terminar en un archivo sin
+  // audio o roto.
+  function _vcParseProbe(lines) {
+    const streams = []; let duration = 0;
+    for (const l of lines) {
+      const d = l.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
+      if (d) duration = (+d[1]) * 3600 + (+d[2]) * 60 + parseFloat(d[3]);
+      const m = l.match(/Stream #0:(\d+)[^:]*:\s*(Video|Audio):\s*([^\s,]+)/);
+      if (m) streams.push({ idx: +m[1], type: m[2], codec: m[3], line: l });
+    }
+    const video = streams.find(x => x.type === 'Video' && x.codec !== 'none' && !/attached pic/i.test(x.line));
+    const audio = streams.find(x => x.type === 'Audio' && x.codec !== 'none');
+    const fpsM = video && video.line.match(/([\d.]+)\s*fps/);
+    return {
+      duration, video, audio,
+      fps: fpsM ? parseFloat(fpsM[1]) : 0,
+      hadAudio: streams.some(x => x.type === 'Audio'),
+    };
+  }
+
+  // Del log del final de ffmpeg ("frame= 240 ... video:4284kB audio:125kB"):
+  // cuántos cuadros y cuánto audio quedaron de verdad en el archivo.
+  function _vcParseStats(lines) {
+    let frames = null, audioKB = null;
+    for (const l of lines) {
+      const f = l.match(/frame=\s*(\d+)/); if (f) frames = +f[1];
+      const a = l.match(/audio:\s*([\d.]+)\s*[kK]i?B/); if (a) audioKB = parseFloat(a[1]);
+    }
+    return { frames, audioKB };
+  }
+
   async function compressVid() {
     const f = document.getElementById('vc-file').files[0]; if (!f) return;
     if (IS_EXTENSION) {
@@ -3134,7 +3168,7 @@ const ToolFn = (() => {
 
     const inputName  = 'input' + (f.name.match(/\.[a-zA-Z0-9]+$/)?.[0] || '.mp4');
     const outputName = 'output.mp4';
-    let ffmpeg = null, onProgress = null;
+    let ffmpeg = null, onProgress = null, onLog = null;
 
     try {
       ffmpeg = await _loadFFmpeg();
@@ -3149,13 +3183,31 @@ const ToolFn = (() => {
 
       await ffmpeg.writeFile(inputName, await _ffmpegFetchFile(f));
 
+      // 1) mirar qué pistas trae (ffmpeg -i sin salida termina con error, es normal)
+      _vcSetProgress(0, 'Leyendo el video...');
+      const logLines = [];
+      onLog = ({ message }) => { logLines.push(message); if (logLines.length > 2000) logLines.splice(0, 500); };
+      ffmpeg.on('log', onLog);
+      try { await ffmpeg.exec(['-hide_banner', '-i', inputName]); } catch (e) {}
+      const info = _vcParseProbe(logLines);
+      if (!info.video) throw new Error('No se encontró una imagen de video que se pueda leer en ese archivo. Puede que no sea un video o que use un formato que no se soporta (probá con MP4 o MOV).');
+      if (info.hadAudio && !info.audio) throw new Error('El audio de este video está en un formato que el navegador no puede leer (pasa, por ejemplo, con el audio espacial de los iPhone nuevos). Para no darte un video mudo, no lo comprimí. Probá con un video grabado sin audio espacial.');
+
       const scale = parseFloat(document.getElementById('vc-scale').value);
       const crf   = document.getElementById('vc-quality').value;
-      const args = ['-i', inputName];
+      // pistas elegidas a mano: la primera imagen y el primer audio que se puedan
+      // leer; sin pistas de datos, subtítulos ni capítulos (los MOV del iPhone traen varias)
+      const args = ['-i', inputName, '-map', `0:${info.video.idx}`];
+      if (info.audio) args.push('-map', `0:${info.audio.idx}`);
+      args.push('-dn', '-sn', '-map_chapters', '-1');
       if (scale !== 1) {
         // trunc(...)*2 para asegurar dimensiones pares, requisito de libx264 en yuv420p
         args.push('-vf', `scale=trunc(iw*${scale}/2)*2:trunc(ih*${scale}/2)*2`);
       }
+      // cámara lenta o 60 fps: se baja a 30 cuadros fijos. Pesa menos, tarda
+      // mucho menos en el navegador y el reproductor no se traba con los
+      // tiempos irregulares de los videos del celu
+      if (info.fps > 31) args.push('-r', '30');
       args.push('-c:v', 'libx264', '-preset', 'veryfast');
       if (_vcTargetBps != null) {
         const bps = _vcTargetBps;
@@ -3163,10 +3215,26 @@ const ToolFn = (() => {
       } else {
         args.push('-crf', String(crf));
       }
-      args.push('-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', outputName);
+      args.push('-pix_fmt', 'yuv420p');
+      if (info.audio) args.push('-c:a', 'aac', '-b:a', '128k', '-ac', '2');
+      else args.push('-an');
+      args.push('-movflags', '+faststart', outputName);
 
+      // 2) comprimir
+      _vcSetProgress(0, 'Comprimiendo...');
+      logLines.length = 0;
       const ret = await ffmpeg.exec(args);
       if (ret !== 0) throw new Error('No se pudo procesar este video. Puede estar dañado o usar un formato que no se soporta (probá con MP4, MOV o WEBM).');
+
+      // 3) revisar que no haya salido roto antes de ofrecerlo
+      const stats = _vcParseStats(logLines);
+      const fpsOut = Math.min(info.fps || 30, 30);
+      if (stats.frames != null && info.duration > 1 && stats.frames < Math.max(2, info.duration * fpsOut * 0.5)) {
+        throw new Error('El video comprimido salió trabado (casi sin movimiento), así que no te lo doy. Probá con una escala más chica o un video más corto.');
+      }
+      if (info.audio && stats.audioKB === 0) {
+        throw new Error('El video comprimido salió sin audio, así que no te lo doy. Probá de nuevo o con otro video.');
+      }
 
       const data = await ffmpeg.readFile(outputName);
       const blob = new Blob([data.buffer], { type: 'video/mp4' });
@@ -3183,10 +3251,12 @@ const ToolFn = (() => {
         return;
       }
       const name = f.name.replace(/\.[^.]+$/, '') + '-comprimido.mp4';
+      const outUrl = URL.createObjectURL(blob);
       res.innerHTML =
         `✅ ${fmtSize(f.size)} → ${fmtSize(blob.size)} <b style="color:var(--accent)">(-${pct}%)</b><br>` +
-        `<small style="color:var(--fg3)">MP4 · H.264 + AAC (con audio)</small><br>` +
-        `<a href="${URL.createObjectURL(blob)}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar .MP4</a>`;
+        `<small style="color:var(--fg3)">MP4 · H.264 ${info.audio ? '+ AAC (con audio)' : '(el original no tenía audio)'}${info.fps > 31 ? ' · 30 cuadros por segundo' : ''}</small><br>` +
+        `<video src="${outUrl}" controls playsinline preload="metadata" aria-label="Vista previa del video comprimido" style="display:block;width:100%;max-height:240px;margin:var(--space-2) 0;background:var(--bg3);border-radius:var(--radius-sm)"></video>` +
+        `<a href="${outUrl}" download="${escHtml(name)}" class="dl-link">⬇️ Descargar .MP4</a>`;
       Audio.success();
     } catch (e) {
       toggleLoader('vc-loader', false);
@@ -3198,6 +3268,7 @@ const ToolFn = (() => {
       Audio.error();
     } finally {
       if (ffmpeg && onProgress) { try { ffmpeg.off('progress', onProgress); } catch(e) {} }
+      if (ffmpeg && onLog) { try { ffmpeg.off('log', onLog); } catch(e) {} }
       if (ffmpeg) {
         try { await ffmpeg.deleteFile(inputName); } catch(e) {}
         try { await ffmpeg.deleteFile(outputName); } catch(e) {}
