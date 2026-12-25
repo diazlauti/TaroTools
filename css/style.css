@@ -844,6 +844,15 @@ footer span { color:var(--accent2); }
 .pr-thumb--selected { border-color:var(--accent2) !important; opacity:.5; }
 .pm-item--over { border-color:var(--accent) !important; background:var(--bg2) !important; }
 .pr-thumb__canvas-wrap { position:relative; }
+/* miniatura de carga: misma forma que una página mientras se abre el PDF */
+.pr-thumb--skel { pointer-events:none; }
+.pr-thumb__skel {
+  aspect-ratio:1 / 1.414; border-radius:2px; background:var(--bg3);
+  background-image:linear-gradient(90deg, var(--bg3) 0%, var(--border2) 50%, var(--bg3) 100%);
+  background-size:200% 100%; animation:gb-shimmer 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .pr-thumb__skel { animation:none; } }
+.file-drop__name--err { color:var(--danger-fg); }
 .pr-thumb__overlay { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:flex-end; padding:2px; }
 .pr-thumb__rot-badge {
   background:var(--accent2); color:var(--on-accent); font-family:var(--pixel);
