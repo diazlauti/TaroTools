@@ -5,23 +5,16 @@
   const only = (location.search.match(/[?&]solo=([^&]+)/) || [])[1];
   const T = (slug, input, files, act, opts = {}) => ({ slug, input, files, act, ...opts });
   const ALL = [
-    T('comprimir-imagen','ic-file',['foto.jpg'],'ToolFn.compressImg()'),
-    T('comprimir-imagen','ic-file',['logo.png'],'ToolFn.compressImg()',{tag:'png chico: debe avisar, sin descarga'}),
-    T('comprimir-imagen','ic-file',['foto.jpg','logo.png','paisaje.webp'],'ToolFn.compressImg()',{tag:'lote: logo queda png'}),
-    T('comprimir-imagen','ic-file',['tres-paginas.pdf'],'ToolFn.compressImg()',{tag:'archivo equivocado: error claro',wait:6000}),
-    T('redimensionar-imagen','ir-file',['foto.jpg'],'ToolFn.irPreset(1080,1080);ToolFn.irDownload()',{tag:'debe salir jpg'}),
-    T('redimensionar-imagen','ir-file',['logo.png'],'ToolFn.irPreset(512,512);ToolFn.irDownload()',{tag:'png sigue png'}),
-    T('borrar-metadatos-imagen','mr-file',['foto.jpg'],'ToolFn.mrProcess()',{tag:'sin perder calidad'}),
-    T('borrar-metadatos-imagen','mr-file',['paisaje.webp'],'ToolFn.mrProcess()',{tag:'webp sigue webp'}),
-    T('pdf-a-texto','pdf-file',['tres-paginas.pdf'],'ToolFn.pdfToText()',{tag:'con saltos de línea',raw:true}),
-    T('pdf-a-texto','pdf-file',['foto.jpg'],'ToolFn.pdfToText()',{tag:'no es pdf: mensaje en castellano'}),
-    T('unir-pdf','pm-files',['tres-paginas.pdf','dos-paginas.pdf'],'ToolFn.pmMerge()'),
-    T('unir-pdf','pm-files',['tres-paginas.pdf'],'ToolFn.pmMerge()',{tag:'uno solo tras reabrir: pide 2'}),
-    T('unir-pdf','pm-files',['tres-paginas.pdf','foto.jpg'],'',{tag:'jpg rechazado al cargar',wait:5000}),
-    T('convertir-heic-a-jpg','hc-file',['foto.jpg'],'ToolFn.heicConvert()',{tag:'no es heic: convierte igual',wait:30000}),
-    T('imagen-a-texto','io-file',['escaneado.pdf'],'ToolFn.ioOCR()',{wait:120000,tag:'página 2 sin texto'}),
-    T('comprimir-video','vc-file',['video.mp4'],'ToolFn.compressVid()',{wait:240000,tag:'ya liviano: debe avisar'}),
+    T('dividir-pdf','ps-file',['tres-paginas.pdf'],'ToolFn.psSplit()'),
+    T('pdf-a-jpg','pj-file',['tres-paginas.pdf'],'ToolFn.pjConvert(true)'),
+    T('rotar-pdf','pr-file',['tres-paginas.pdf'],'ToolFn.prRotate()'),
+    T('numerar-paginas-pdf','pn-file',['tres-paginas.pdf'],'ToolFn.pnExport()'),
+    T('rotar-imagen','irt-file',['foto.jpg'],'ToolFn.rotStep(90);ToolFn.rotExport()'),
+    T('marca-de-agua-imagen','wm-file',['foto.jpg'],'ToolFn.wmExport()'),
+    T('comprimir-video','vc-file',['video.mp4'],'',{tag:'estimado avisa',wait:4000,probe:'vc-estimate'}),
+    T('cronometro-online','ic-file',[],"ToolFn.timerComboTab('ct');ToolFn.ctSetPreset(1);ToolFn.ctToggle();setTimeout(()=>ToolFn.ctToggle(),1200)",{tag:'pausa dice Continuar',wait:4000,probe:'ct-start',nofile:true}),
   ];
+
   const CASES = ALL;
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -55,11 +48,10 @@
       try {
         Tools.openToolBySlug(c.slug);
         await sleep(600);
-        const input = document.getElementById(c.input);
+        const input = c.nofile ? null : document.getElementById(c.input);
         const dt = new DataTransfer();
         for (const n of c.files) { const b = await (await fetch('/pruebas/' + n)).blob(); dt.items.add(new File([b], n, { type: b.type })); }
-        input.files = dt.files;
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (input) { input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); }
         await sleep(c.loadWait || 3500);
         for (const [id, v] of Object.entries(c.set || {})) { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
         const modal = document.getElementById('tool-modal');
@@ -84,6 +76,7 @@
         const nm = document.getElementById(c.input + '-name'); if (nm && nm.textContent) log('  selector: ' + nm.textContent);
         if (dls.length) log('  descargas: ' + dls.map((d, i) => d.name + ' ' + sizes[i]).join(' ; '));
         if (cur.toasts.length) log('  toasts: ' + [...new Set(cur.toasts)].join(' ; '));
+        if (c.probe) log('  sonda: ' + (document.getElementById(c.probe)?.textContent || '—'));
         if (cur.errs.length) log('  ERRORES: ' + cur.errs.join(' ; '));
       } catch (e) {
         log(`■ ${c.slug} EXCEPCIÓN ${e.message}`);
